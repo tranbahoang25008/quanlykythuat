@@ -2651,31 +2651,29 @@ window.QLKTModules = (function () {
 
   function renderRecloser(container, data, opts = {}) {
     const U = window.QLKTUtils;
-    const state = { q: '', lo: '', cap: '', loai: '', ts: '', hang: '', status: opts.statusFilter || '' };
+    const state = { q: '', lo: '', cap: '', loai: '', ts: '', hang: '', ttvh: '', ptkn: '', status: opts.statusFilter || '' };
     const los = U.uniqSorted(data.recloser, 'loCapDien');
     const caps = U.uniqSorted(data.recloser, 'capDienAp');
     const loais = U.uniqSorted(data.recloser, 'loaiTB');
     const hangs = U.uniqSorted(data.recloser, 'hangSX');
+    const ttvhs = U.uniqSorted(data.recloser, (r) => (r.tinhTrangVH && r.tinhTrangVH !== '2024.0' ? r.tinhTrangVH : 'VHBT'));
+    const ptkns = U.uniqSorted(data.recloser, 'phuongThucKN');
 
     container.innerHTML = `
       <div class="kpi-grid" id="rclKpi"></div>
       <div class="panel">
         <div class="toolbar">
-          <input class="input search-input" id="rclSearch" placeholder="Tìm tên thiết bị 2026, lộ, hãng SX, tình trạng..." />
+          <input class="input search-input" id="rclSearch" placeholder="Tìm tên thiết bị 2026, lộ, hãng SX, phương thức kết nối..." />
           <select class="select" id="rclLoai">${buildSelectOpts(loais, 'Loại thiết bị')}</select>
           <select class="select" id="rclLo">${buildSelectOpts(los, 'Tất cả Lộ cấp điện')}</select>
           <select class="select" id="rclCap">${buildSelectOpts(caps, 'Cấp điện áp')}</select>
+          <select class="select" id="rclTtVh">${buildSelectOpts(ttvhs, 'Tình trạng VH')}</select>
+          <select class="select" id="rclHang">${buildSelectOpts(hangs, 'Hãng sản xuất')}</select>
+          <select class="select" id="rclPtkn">${buildSelectOpts(ptkns, 'Phương thức kết nối')}</select>
           <select class="select" id="rclTs">
             <option value="">Tài sản (ĐL/KH)</option>
             <option value="ĐL">ĐL (Điện lực)</option>
             <option value="KH">KH (Khách hàng)</option>
-          </select>
-          <select class="select" id="rclHang">${buildSelectOpts(hangs, 'Hãng sản xuất')}</select>
-          <select class="select" id="rclStatus">
-            <option value="">Tất cả trạng thái</option>
-            <option value="alert" ${state.status === 'alert' ? 'selected' : ''}>🚨 Hư hỏng / Quá hạn TN</option>
-            <option value="cq">🟢 Có Cáp quang</option>
-            <option value="4g">🔵 Kết nối 4G</option>
           </select>
           <div class="toolbar-spacer"></div>
           <button class="btn btn-secondary btn-sm" id="rclExport">⬇ Xuất CSV</button>
@@ -2689,9 +2687,10 @@ window.QLKTModules = (function () {
                 <th class="text-center">Cấp điện áp</th>
                 <th>Tình trạng vận hành</th>
                 <th>Tên thiết bị mới 2026</th>
+                <th>Thời gian thí nghiệm gần nhất</th>
                 <th>Hãng sản xuất</th>
                 <th>Ngày vận hành</th>
-                <th>Thời gian thí nghiệm gần nhất</th>
+                <th>Phương thức kết nối hiện trạng</th>
               </tr>
             </thead>
             <tbody id="rclTbody"></tbody>
@@ -2704,20 +2703,21 @@ window.QLKTModules = (function () {
     function refresh() {
       const qn = U.norm(state.q);
       filtered = data.recloser.filter((r) => {
+        const ttVal = r.tinhTrangVH && r.tinhTrangVH !== '2024.0' ? r.tinhTrangVH : 'VHBT';
         if (state.lo && r.loCapDien !== state.lo) return false;
         if (state.cap && r.capDienAp !== state.cap) return false;
         if (state.loai && r.loaiTB !== state.loai) return false;
         if (state.ts && r.taiSan !== state.ts) return false;
         if (state.hang && r.hangSX !== state.hang) return false;
+        if (state.ttvh && ttVal !== state.ttvh) return false;
+        if (state.ptkn && r.phuongThucKN !== state.ptkn) return false;
         if (state.status === 'alert') {
           const isFault = (r.tinhTrangVH || '').toLowerCase().includes('hỏng');
           const isOver = U.getDueStatus(r.keHoachTN, 90).code === 'overdue';
           if (!isFault && !isOver) return false;
         }
-        if (state.status === 'cq' && (r.capQuang || '').toUpperCase() !== 'X') return false;
-        if (state.status === '4g' && (r.ketNoi4G || '').toUpperCase() !== 'X') return false;
         if (qn) {
-          const hay = U.norm([r.ten2026, r.tenHienThi, r.tenCu, r.tenMoi, r.ten2025, r.viTri, r.serial, r.tuDK, r.hangSX, r.tinhTrangVH, r.loCapDien].join(' '));
+          const hay = U.norm([r.ten2026, r.tenHienThi, r.tenCu, r.tenMoi, r.ten2025, r.viTri, r.serial, r.tuDK, r.hangSX, ttVal, r.loCapDien, r.phuongThucKN].join(' '));
           if (!hay.includes(qn)) return false;
         }
         return true;
@@ -2736,11 +2736,13 @@ window.QLKTModules = (function () {
 
       const tbody = container.querySelector('#rclTbody');
       tbody.innerHTML = filtered.length === 0
-        ? `<tr><td colspan="8" class="empty-hint">Không có thiết bị phù hợp.</td></tr>`
+        ? `<tr><td colspan="9" class="empty-hint">Không có thiết bị phù hợp.</td></tr>`
         : filtered.map((r, idx) => {
             const isFault = (r.tinhTrangVH || '').toLowerCase().includes('hỏng');
-            const ttText = r.tinhTrangVH && r.tinhTrangVH !== '2024.0' ? r.tinhTrangVH : 'Vận hành bình thường';
-            const ttBadge = isFault ? 'badge-danger' : (r.tinhTrangVH && r.tinhTrangVH !== '2024.0' ? 'badge-warn' : 'badge-success');
+            const ttText = r.tinhTrangVH && r.tinhTrangVH !== '2024.0' ? r.tinhTrangVH : 'VHBT';
+            const ttBadge = isFault ? 'badge-danger' : (ttText === 'VHBT' ? 'badge-success' : 'badge-warn');
+            const ptText = r.phuongThucKN || '—';
+            const ptBadge = ptText.toLowerCase().includes('không') ? 'badge-neutral' : (ptText === '—' ? 'badge-neutral' : 'badge-info');
             return `
               <tr class="clickable ${isFault ? 'row-danger' : ''}" data-idx="${idx}">
                 <td><span class="badge ${r.loaiTB === 'LBS' ? 'badge-purple' : 'badge-info'}">${U.esc(r.loaiTB || '—')}</span></td>
@@ -2748,9 +2750,10 @@ window.QLKTModules = (function () {
                 <td class="text-center"><span class="badge badge-neutral mono">${U.esc(r.capDienAp ? r.capDienAp + ' kV' : '—')}</span></td>
                 <td><span class="badge ${ttBadge}">${U.esc(ttText)}</span></td>
                 <td class="fw-600">${U.esc(r.ten2026 || '—')}${!r.ten2026 && r.tenHienThi ? `<div class="text-muted" style="font-size:11.5px">(${U.esc(r.tenHienThi)})</div>` : ''}</td>
+                <td class="mono">${U.esc(r.ngayTN || '—')}</td>
                 <td>${U.esc(r.hangSX || '—')}</td>
                 <td class="mono">${U.esc(r.ngayVH || '—')}</td>
-                <td class="mono">${U.esc(r.ngayTN || '—')}</td>
+                <td><span class="badge ${ptBadge}">${U.esc(ptText)}</span></td>
               </tr>`;
           }).join('');
 
@@ -2763,9 +2766,10 @@ window.QLKTModules = (function () {
     container.querySelector('#rclLo').addEventListener('change', (e) => { state.lo = e.target.value; refresh(); });
     container.querySelector('#rclCap').addEventListener('change', (e) => { state.cap = e.target.value; refresh(); });
     container.querySelector('#rclLoai').addEventListener('change', (e) => { state.loai = e.target.value; refresh(); });
-    container.querySelector('#rclTs').addEventListener('change', (e) => { state.ts = e.target.value; refresh(); });
+    container.querySelector('#rclTtVh').addEventListener('change', (e) => { state.ttvh = e.target.value; refresh(); });
     container.querySelector('#rclHang').addEventListener('change', (e) => { state.hang = e.target.value; refresh(); });
-    container.querySelector('#rclStatus').addEventListener('change', (e) => { state.status = e.target.value; refresh(); });
+    container.querySelector('#rclPtkn').addEventListener('change', (e) => { state.ptkn = e.target.value; refresh(); });
+    container.querySelector('#rclTs').addEventListener('change', (e) => { state.ts = e.target.value; refresh(); });
     container.querySelector('#rclExport').addEventListener('click', () => {
       U.exportCSV('QLKT_Recloser_LBS.csv', [
         { label: 'Loại thiết bị', key: 'loaiTB' },
@@ -2773,9 +2777,10 @@ window.QLKTModules = (function () {
         { label: 'Cấp điện áp', key: 'capDienAp' },
         { label: 'Tình trạng vận hành', key: 'tinhTrangVH' },
         { label: 'Tên thiết bị mới 2026', key: 'ten2026' },
+        { label: 'Thời gian thí nghiệm gần nhất', key: 'ngayTN' },
         { label: 'Hãng sản xuất', key: 'hangSX' },
         { label: 'Ngày vận hành', key: 'ngayVH' },
-        { label: 'Thời gian thí nghiệm gần nhất', key: 'ngayTN' },
+        { label: 'Phương thức kết nối hiện trạng', key: 'phuongThucKN' },
       ], filtered);
       U.showToast(`Đã xuất ${filtered.length} Recloser/LBS ra CSV.`, 'success');
     });

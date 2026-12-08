@@ -7,8 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <!-- Leaflet GIS Map -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <style>
 /* =========================================================
    QLKT Lưới Điện — Industrial Operations UI (Light & Dark)
@@ -1001,11 +999,6 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
           <span class="nav-label">Tổng quan & Cảnh báo</span>
           <span class="nav-badge badge-danger" id="navAlertCount">0</span>
         </button>
-        <button class="nav-item" data-view="map">
-          <span class="nav-icon">🗺️</span>
-          <span class="nav-label">Bản đồ Lưới điện GIS</span>
-          <span class="nav-badge badge-info" id="navMapCount">246</span>
-        </button>
 
         <div class="nav-group-label">Thiết bị & Đường dây</div>
         <button class="nav-item" data-view="mba">
@@ -1034,22 +1027,7 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
           <span class="nav-badge" id="navCapCount">0</span>
         </button>
 
-        <div class="nav-group-label">An toàn & Quản trị</div>
-        <button class="nav-item" data-view="safety">
-          <span class="nav-icon">⚠️</span>
-          <span class="nav-label">Mối nguy, BTS & TĐLL</span>
-          <span class="nav-badge badge-warn" id="navSafetyCount">0</span>
-        </button>
-        <button class="nav-item" data-view="assets">
-          <span class="nav-icon">🏛️</span>
-          <span class="nav-label">Tài sản Cố định (Mã TS)</span>
-          <span class="nav-badge" id="navAssetsCount">0</span>
-        </button>
-        <button class="nav-item" data-view="reports">
-          <span class="nav-icon">📋</span>
-          <span class="nav-label">Lịch Báo cáo Định kỳ</span>
-          <span class="nav-badge" id="navReportsCount">0</span>
-        </button>
+        <div class="nav-group-label hidden" id="navAdminGroup">Quản trị hệ thống</div>
         <button class="nav-item hidden" id="navAdminItem" data-view="admin">
           <span class="nav-icon">👥</span>
           <span class="nav-label">Quản trị & Duyệt TK</span>
@@ -1095,7 +1073,7 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
         <div class="topbar-right">
           <div class="global-search-box" onclick="QLKT.openGlobalSearch()">
             <span class="search-icon">🔍</span>
-            <span class="search-placeholder">Tìm nhanh TBA, Recloser, Cáp, Mã TS, Mối nguy...</span>
+            <span class="search-placeholder">Tìm nhanh TBA, Recloser, Đóng cắt, Cáp ngầm...</span>
             <kbd>Ctrl K</kbd>
           </div>
 
@@ -1142,7 +1120,7 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
     <div class="modal-card search-modal-card">
       <div class="search-modal-head">
         <span>🔍</span>
-        <input id="globalSearchInput" type="text" placeholder="Nhập tên TBA, mã CMIS, serial Recloser, mã cáp, xã, cột BTS, mã tài sản..." autocomplete="off" />
+        <input id="globalSearchInput" type="text" placeholder="Nhập tên TBA, mã CMIS, serial Recloser, cầu dao, mã cáp..." autocomplete="off" />
         <button class="icon-btn" onclick="QLKT.closeGlobalSearch()">✕</button>
       </div>
       <div id="globalSearchResults" class="search-modal-results">
@@ -1263,7 +1241,6 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
 
   <!-- Libraries (CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 
   <!-- Embedded Instant-Load Snapshot + Bundled App -->
   <script src="./snapshot.js"></script>
@@ -1448,12 +1425,6 @@ window.QLKTSync = (function () {
     'Tụ Bù TA',
     'Tụ bù KH',
     'Tụ Bù HA',
-    'Mối nguy TT',
-    'Mối nguy HT',
-    'Cột BTS',
-    'TĐLL',
-    'Mã TS',
-    'Báo cáo',
   ];
 
   let reqCounter = 0;
@@ -1867,14 +1838,6 @@ window.QLKTDashboard = (function () {
       return tt.includes('hỏng') || tt.includes('lỗi') || tt.includes('cắt');
     });
 
-    const btsViPham = data.cotBTS.filter((b) => b.viPham);
-    const btsNang = btsViPham.filter((b) => (b.mucDoVP || '').toLowerCase().includes('nặng'));
-
-    const bcPending = data.baoCao.filter((b) => {
-      const s = (b.trangThai || '').toLowerCase();
-      return s.includes('chưa');
-    });
-
     const alerts = [];
     if (mbaOverdue.length) {
       alerts.push({
@@ -1884,16 +1847,6 @@ window.QLKTDashboard = (function () {
         desc: `Cần lập kế hoạch thí nghiệm, kiểm định gấp cho ${mbaOverdue.length} máy biến áp.`,
         count: mbaOverdue.length,
         action: () => window.QLKT.navigate('mba', { kdFilter: 'overdue' }),
-      });
-    }
-    if (btsViPham.length) {
-      alerts.push({
-        sev: 'critical',
-        icon: '📡',
-        title: 'Cột BTS vi phạm hành lang an toàn lưới điện',
-        desc: `${btsViPham.length} cột vi phạm (${btsNang.length} mức độ Nặng) đang chờ nhà mạng xử lý.`,
-        count: btsViPham.length,
-        action: () => window.QLKT.navigate('safety', { subtab: 'bts' }),
       });
     }
     if (capOverdue.length) {
@@ -1936,19 +1889,9 @@ window.QLKTDashboard = (function () {
         action: () => window.QLKT.navigate('mba', { kdFilter: 'soon' }),
       });
     }
-    if (bcPending.length) {
-      alerts.push({
-        sev: 'info',
-        icon: '📋',
-        title: 'Báo cáo định kỳ chưa thực hiện',
-        desc: `${bcPending.length}/${data.baoCao.length} đầu mục báo cáo đang ở trạng thái chưa thực hiện.`,
-        count: bcPending.length,
-        action: () => window.QLKT.navigate('reports'),
-      });
-    }
 
-    const totalCritical = mbaOverdue.length + btsViPham.length + capOverdue.length + rclFault.length;
-    return { alerts, totalCritical, mbaOverdue, mbaSoon, rclFault, capOverdue, tuHaFault, btsViPham, bcPending };
+    const totalCritical = mbaOverdue.length + capOverdue.length + rclFault.length;
+    return { alerts, totalCritical, mbaOverdue, mbaSoon, rclFault, capOverdue, tuHaFault };
   }
 
   function render(container, data) {
@@ -1956,7 +1899,6 @@ window.QLKTDashboard = (function () {
     const U = window.QLKTUtils;
     const stats = computeAlerts(data);
 
-    // Aggregate KPIs
     const totalKVA = data.mba.reduce((s, x) => s + (Number(x.congSuat) || 0), 0);
     const mbaCC = data.mba.filter((x) => (x.loaiTram || '').toLowerCase().includes('công cộng')).length;
     const mbaCD = data.mba.length - mbaCC;
@@ -1967,10 +1909,7 @@ window.QLKTDashboard = (function () {
     const totalCapCount = data.tuBuTA.length + data.tuBuKH.length + data.tuBuHA.length;
     const tuHaOk = data.tuBuHA.filter((t) => (t.danhGiaTT || '').toLowerCase().includes('vận hành tốt')).length;
 
-    const totalAssetsVal = data.maTS.reduce((s, x) => s + (Number(x.nguyenGia) || 0), 0);
-    const remainAssetsVal = data.maTS.reduce((s, x) => s + (Number(x.giaTriConLai) || 0), 0);
-
-    const sgWithGps = data.switchgear.filter((x) => x.lat && x.lng).length;
+    const sgDL = data.switchgear.filter((x) => x.taiSan === 'ĐL').length;
     const rclCQ = data.recloser.filter((x) => (x.capQuang || '').toUpperCase() === 'X').length;
     const rcl4G = data.recloser.filter((x) => (x.ketNoi4G || '').toUpperCase() === 'X').length;
 
@@ -1999,7 +1938,7 @@ window.QLKTDashboard = (function () {
           <div class="kpi-top"><span class="kpi-label">Thiết bị Đóng cắt</span><span class="kpi-icon">🔧</span></div>
           <div class="kpi-value">${U.fmtNum(data.switchgear.length)}</div>
           <div class="kpi-sub">
-            <span class="badge badge-purple">${sgWithGps} có tọa độ GIS</span>
+            <span class="badge badge-purple">${sgDL} TS Điện lực · ${data.switchgear.length - sgDL} KH</span>
           </div>
         </div>
 
@@ -2018,31 +1957,6 @@ window.QLKTDashboard = (function () {
           <div class="kpi-sub">
             <span class="badge badge-success">${tuHaOk}/${data.tuBuHA.length} HA tốt</span>
             <span>${data.tuBuTA.length} TA · ${data.tuBuKH.length} KH</span>
-          </div>
-        </div>
-
-        <div class="kpi-card" style="--kpi-accent:#f59e0b" onclick="QLKT.navigate('safety')">
-          <div class="kpi-top"><span class="kpi-label">Mối nguy & Tiếp địa</span><span class="kpi-icon">⚠️</span></div>
-          <div class="kpi-value">${U.fmtNum(data.moiNguyTT.length + data.moiNguyHT.length)}</div>
-          <div class="kpi-sub">
-            <span>${data.moiNguyTT.length} TT · ${data.moiNguyHT.length} HT</span>
-            <span class="badge badge-neutral">${U.fmtNum(data.tdll.length)} TĐLL</span>
-          </div>
-        </div>
-
-        <div class="kpi-card" style="--kpi-accent:#ef4444" onclick="QLKT.navigate('safety', {subtab:'bts'})">
-          <div class="kpi-top"><span class="kpi-label">Cột BTS Vi phạm HLAT</span><span class="kpi-icon">📡</span></div>
-          <div class="kpi-value" style="color:var(--danger)">${stats.btsViPham.length} <span style="font-size:14px;color:var(--text-subtle)">/ ${data.cotBTS.length}</span></div>
-          <div class="kpi-sub">
-            <span class="badge badge-danger">Đang theo dõi xử lý</span>
-          </div>
-        </div>
-
-        <div class="kpi-card" style="--kpi-accent:#7c3aed" onclick="QLKT.navigate('assets')">
-          <div class="kpi-top"><span class="kpi-label">Tài sản Cố định</span><span class="kpi-icon">🏛️</span></div>
-          <div class="kpi-value">${U.fmtMoney(totalAssetsVal)}</div>
-          <div class="kpi-sub">
-            <span>${U.fmtNum(data.maTS.length)} thẻ · Còn lại ${U.fmtMoney(remainAssetsVal)}</span>
           </div>
         </div>
       </section>
@@ -2093,61 +2007,52 @@ window.QLKTDashboard = (function () {
         </div>
       </section>
 
-      <!-- Third Row: Safety Breakdown + Quick Feeder Table -->
-      <section class="grid-2">
-        <div class="panel">
-          <div class="panel-header">
-            <h2 class="panel-title">⚠️ Phân loại Mối nguy An toàn Lưới điện</h2>
-            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('safety')">Sổ mối nguy →</button>
-          </div>
-          <div class="panel-body">
-            <div class="chart-box-sm"><canvas id="chartSafety"></canvas></div>
-          </div>
+      <!-- Quick Feeder Table -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">🗼 Tóm tắt nhanh các Lộ Đường dây Trung thế</h2>
+          <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('lines')">Xem chi tiết ĐZ & Cáp ngầm →</button>
         </div>
-
-        <div class="panel">
-          <div class="panel-header">
-            <h2 class="panel-title">🗼 Tóm tắt nhanh các Lộ Đường dây Trung thế</h2>
-            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('map')">Mở Bản đồ GIS 🗺️</button>
-          </div>
-          <div class="table-wrap">
-            <table class="data-table">
-              <thead>
-                <tr>
-                  <th>Lộ đường dây</th>
-                  <th class="text-right">Tổng (km)</th>
-                  <th class="text-right">Số MBA</th>
-                  <th class="text-right">TT Nemo</th>
-                  <th class="text-right">TT Thực</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${data.dz.feeders
-                  .filter((f) => f.tongDZ > 0 || f.tongMBA > 0)
-                  .map((f) => {
-                    const cls = f.ttThucPct >= 2.5 ? 'badge-danger' : f.ttThucPct >= 2.0 ? 'badge-warn' : 'badge-success';
-                    return `
-                      <tr class="clickable" onclick="QLKT.navigate('mba', {loFilter: '${U.esc(f.tenLo)}'})">
-                        <td class="fw-600 mono">${U.esc(f.tenLo)}</td>
-                        <td class="text-right mono">${U.fmtNum(f.tongDZ, 2)}</td>
-                        <td class="text-right mono">${U.fmtNum(f.tongMBA)}</td>
-                        <td class="text-right mono">${f.ttNemoPct ? U.fmtNum(f.ttNemoPct, 2) + '%' : '-'}</td>
-                        <td class="text-right"><span class="badge ${cls}">${f.ttThucPct ? U.fmtNum(f.ttThucPct, 2) + '%' : '-'}</span></td>
-                      </tr>
-                    `;
-                  })
-                  .join('')}
-              </tbody>
-            </table>
-          </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Lộ đường dây</th>
+                <th class="text-right">Tổng (km)</th>
+                <th class="text-right">Trục chính</th>
+                <th class="text-right">Nhánh rẽ</th>
+                <th class="text-right">Số MBA</th>
+                <th class="text-right">TT Nemo</th>
+                <th class="text-right">TT Thực</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${data.dz.feeders
+                .filter((f) => f.tongDZ > 0 || f.tongMBA > 0)
+                .map((f) => {
+                  const cls = f.ttThucPct >= 2.5 ? 'badge-danger' : f.ttThucPct >= 2.0 ? 'badge-warn' : 'badge-success';
+                  return `
+                    <tr class="clickable" onclick="QLKT.navigate('mba', {loFilter: '${U.esc(f.tenLo)}'})">
+                      <td class="fw-600 mono">${U.esc(f.tenLo)}</td>
+                      <td class="text-right mono fw-600">${U.fmtNum(f.tongDZ, 2)}</td>
+                      <td class="text-right mono">${U.fmtNum(f.trucChinh, 2)}</td>
+                      <td class="text-right mono">${U.fmtNum(f.nhanhRe, 2)}</td>
+                      <td class="text-right mono">${U.fmtNum(f.tongMBA)}</td>
+                      <td class="text-right mono">${f.ttNemoPct ? U.fmtNum(f.ttNemoPct, 2) + '%' : '-'}</td>
+                      <td class="text-right"><span class="badge ${cls}">${f.ttThucPct ? U.fmtNum(f.ttThucPct, 2) + '%' : '-'}</span></td>
+                    </tr>
+                  `;
+                })
+                .join('')}
+            </tbody>
+          </table>
         </div>
       </section>
     `;
 
-    // Bind Alert items
     const alertList = container.querySelector('#dashboardAlertList');
     if (stats.alerts.length === 0) {
-      alertList.innerHTML = `<div class="empty-hint">✅ Tuyệt vời! Không phát hiện cảnh báo quá hạn hoặc vi phạm nghiêm trọng.</div>`;
+      alertList.innerHTML = `<div class="empty-hint">✅ Tuyệt vời! Không phát hiện cảnh báo quá hạn hoặc hư hỏng thiết bị.</div>`;
     } else {
       stats.alerts.forEach((al) => {
         const el = document.createElement('div');
@@ -2312,45 +2217,6 @@ window.QLKTDashboard = (function () {
         })
       );
     }
-
-    // 4. Safety Hazard Breakdown (TT vs HT)
-    const cats = ['Giao chéo', 'Song song', '2 nguồn', 'Máy phát', 'Đấu chập/tắt'];
-    const countCat = (list, cat) => list.filter((x) => (x.loaiNguy || []).includes(cat)).length;
-    const ctx4 = document.getElementById('chartSafety');
-    if (ctx4) {
-      chartInstances.push(
-        new Chart(ctx4, {
-          type: 'bar',
-          data: {
-            labels: cats,
-            datasets: [
-              {
-                label: 'Trung thế (TT)',
-                data: cats.map((c) => countCat(data.moiNguyTT, c)),
-                backgroundColor: 'rgba(239, 68, 68, 0.82)',
-                borderRadius: 4,
-              },
-              {
-                label: 'Hạ thế (HT)',
-                data: cats.map((c) => countCat(data.moiNguyHT, c)),
-                backgroundColor: 'rgba(245, 158, 11, 0.82)',
-                borderRadius: 4,
-              },
-            ],
-          },
-          options: {
-            indexAxis: 'y',
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: textColor } } },
-            scales: {
-              x: { stacked: true, ticks: { color: textColor }, grid: { color: gridColor } },
-              y: { stacked: true, ticks: { color: textColor }, grid: { display: false } },
-            },
-          },
-        })
-      );
-    }
   }
 
   return { render, computeAlerts, destroyCharts };
@@ -2408,18 +2274,9 @@ window.QLKTModules = (function () {
     const kd = U.getMbaKdStatus(mba);
     const tbaKey = U.norm(mba.tenTBA);
 
-    // Cross-link related records across the entire workbook!
+    // Cross-link related low-voltage capacitors for this TBA
     const relCaps = tbaKey
       ? data.tuBuHA.filter((c) => U.norm(c.tba) === tbaKey)
-      : [];
-    const relTdll = tbaKey
-      ? data.tdll.filter((t) => U.norm(t.tba) === tbaKey)
-      : [];
-    const relHaz = tbaKey
-      ? data.moiNguyHT.filter((h) => U.norm(h.tba) === tbaKey)
-      : [];
-    const relAssets = tbaKey
-      ? data.maTS.filter((a) => U.norm(a.tenDZ_TBA) === tbaKey || (mba.maTS && a.soThe === mba.maTS))
       : [];
 
     const specs = [
@@ -2489,46 +2346,6 @@ window.QLKTModules = (function () {
               <td class="mono">${U.fmtNum(c.dungLuong)} kVAr</td>
               <td>${U.esc(c.tinhTrangVH)}</td>
               <td><span class="badge ${(c.danhGiaTT||'').toLowerCase().includes('tốt') ? 'badge-success' : 'badge-warn'}">${U.esc(c.danhGiaTT || '—')}</span></td>
-            </tr>`).join('')}</tbody>
-        </table></div>
-      `}
-
-      <div class="section-heading">
-        <span>⚠️ Mối nguy Hạ thế liên quan</span>
-        <span class="badge ${relHaz.length ? 'badge-danger' : 'badge-neutral'}">${relHaz.length} điểm</span>
-      </div>
-      ${relHaz.length === 0 ? '<div class="text-muted" style="font-size:12.5px">Chưa ghi nhận mối nguy hạ thế.</div>' : `
-        ${relHaz.map((h) => `
-          <div class="spec-item" style="margin-bottom:8px;">
-            <div style="margin-bottom:4px;">${h.loaiNguy.map((t) => `<span class="badge badge-warn" style="margin-right:4px">${U.esc(t)}</span>`).join('')}</div>
-            <div style="font-size:12.5px">${U.esc([h.giaoCheo, h.songSong, h.haiNguon, h.mayPhat, h.dauChap].filter(Boolean).join(' · '))}</div>
-          </div>`).join('')}
-      `}
-
-      <div class="section-heading">
-        <span>🔩 Tiếp địa lặp lại (TĐLL)</span>
-        <span class="badge badge-neutral">${relTdll.length} vị trí</span>
-      </div>
-      ${relTdll.length === 0 ? '<div class="text-muted" style="font-size:12.5px">Không có vị trí TĐLL liên kết.</div>' : `
-        <div style="display:flex;flex-wrap:wrap;gap:6px;">
-          ${relTdll.slice(0, 30).map((t) => `<span class="badge badge-neutral mono">Cột ${U.esc(t.cot)}</span>`).join('')}
-          ${relTdll.length > 30 ? `<span class="badge badge-info">+${relTdll.length - 30} cột khác</span>` : ''}
-        </div>
-      `}
-
-      <div class="section-heading">
-        <span>🏛️ Tài sản Cố định liên quan (Mã TS)</span>
-        <span class="badge badge-purple">${relAssets.length} thẻ</span>
-      </div>
-      ${relAssets.length === 0 ? '<div class="text-muted" style="font-size:12.5px">Không có thẻ tài sản khớp tên TBA.</div>' : `
-        <div class="table-wrap"><table class="data-table">
-          <thead><tr><th>Số thẻ</th><th>Tên tài sản</th><th class="text-right">Nguyên giá</th><th class="text-right">Còn lại</th></tr></thead>
-          <tbody>${relAssets.slice(0, 15).map((a) => `
-            <tr>
-              <td class="mono">${U.esc(a.soThe)}</td>
-              <td>${U.esc(a.tenTS)}</td>
-              <td class="text-right mono">${U.fmtMoney(a.nguyenGia)}</td>
-              <td class="text-right mono">${U.fmtMoney(a.giaTriConLai)}</td>
             </tr>`).join('')}</tbody>
         </table></div>
       `}
@@ -2890,8 +2707,7 @@ window.QLKTModules = (function () {
           <select class="select" id="sgTs"><option value="">Tài sản</option><option value="ĐL">ĐL</option><option value="KH">KH</option></select>
           <select class="select" id="sgHang">${buildSelectOpts(hangs, 'Hãng SX')}</select>
           <div class="toolbar-spacer"></div>
-          <button class="btn btn-primary btn-sm" onclick="QLKT.navigate('map')">🗺️ Xem tất cả trên Bản đồ GIS</button>
-          <button class="btn btn-secondary btn-sm" id="sgExport">⬇ CSV</button>
+          <button class="btn btn-secondary btn-sm" id="sgExport">⬇ Xuất CSV</button>
         </div>
         <div class="table-wrap">
           <table class="data-table">
@@ -2904,7 +2720,6 @@ window.QLKTModules = (function () {
                 <th>Hãng SX</th>
                 <th>Vị trí cột</th>
                 <th>Địa chỉ</th>
-                <th class="text-center">Tọa độ GIS</th>
               </tr>
             </thead>
             <tbody id="sgTbody"></tbody>
@@ -2932,7 +2747,7 @@ window.QLKTModules = (function () {
       const tbody = container.querySelector('#sgTbody');
       const slice = filtered.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
       tbody.innerHTML = slice.length === 0
-        ? `<tr><td colspan="8" class="empty-hint">Không tìm thấy thiết bị đóng cắt.</td></tr>`
+        ? `<tr><td colspan="7" class="empty-hint">Không tìm thấy thiết bị đóng cắt.</td></tr>`
         : slice.map((x) => `
           <tr>
             <td class="fw-600">${U.esc(x.tenDoiTuong)}</td>
@@ -2942,11 +2757,6 @@ window.QLKTModules = (function () {
             <td>${U.esc(x.hangSX || '—')}</td>
             <td class="mono">${U.esc(x.viTriCot || '—')}</td>
             <td>${U.esc(x.diaChi || '—')}</td>
-            <td class="text-center">
-              ${x.lat && x.lng
-                ? `<button class="btn btn-secondary btn-sm" onclick="QLKT.focusOnMap(${x.lat}, ${x.lng}, '${U.esc(x.tenDoiTuong)}')">📍 Bản đồ</button>`
-                : '<span class="text-muted">—</span>'}
-            </td>
           </tr>`).join('');
       renderPagination(container.querySelector('#sgPager'), filtered.length, state.page, PAGE_SIZE, (p) => { state.page = p; renderRows(); });
     }
@@ -3834,277 +3644,6 @@ window.QLKTModules = (function () {
 })();
 
 
-/* === js\map.js === */
-/* =========================================================
-   Interactive GIS Power Grid Map (Leaflet + Satellite)
-   Plots 236 Switchgear + 10 BTS Towers with Safety Radii
-   ========================================================= */
-window.QLKTMap = (function () {
-  let mapInstance = null;
-  let markerLayer = null;
-
-  function destroy() {
-    if (mapInstance) {
-      try { mapInstance.remove(); } catch (_) {}
-      mapInstance = null;
-      markerLayer = null;
-    }
-  }
-
-  function colorForType(loai) {
-    const t = (loai || '').toUpperCase();
-    if (t.includes('RECLOSER')) return '#0b5ed7';
-    if (t === 'LBS') return '#7c3aed';
-    if (t === 'DCLPT') return '#0d9488';
-    return '#d97706';
-  }
-
-  function render(container, data, focus = null) {
-    destroy();
-    const U = window.QLKTUtils;
-    const sgList = data.switchgear.filter((x) => x.lat && x.lng);
-    const btsList = data.cotBTS.filter((x) => x.lat && x.lng);
-    const los = U.uniqSorted(sgList, 'loCapDien');
-    const loais = U.uniqSorted(sgList, 'loaiTB');
-
-    const state = {
-      q: '',
-      lo: '',
-      loai: '',
-      showSg: true,
-      showBts: true,
-      onlyBtsVp: false,
-      base: 'osm',
-    };
-
-    container.innerHTML = `
-      <div class="map-layout">
-        <div class="map-sidebar">
-          <div class="map-sidebar-head">
-            <div class="fw-700" style="margin-bottom:10px;font-size:14.5px">🗺️ Bộ lọc Bản đồ Lưới điện</div>
-            <input class="input" id="mapSearch" style="width:100%;margin-bottom:8px" placeholder="Tìm thiết bị, cột BTS, xã..." />
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;">
-              <select class="select" id="mapLo"><option value="">Tất cả Lộ</option>${los.map((v) => `<option value="${U.esc(v)}">Lộ ${U.esc(v)}</option>`).join('')}</select>
-              <select class="select" id="mapLoai"><option value="">Loại TB</option>${loais.map((v) => `<option value="${U.esc(v)}">${U.esc(v)}</option>`).join('')}</select>
-            </div>
-            <div style="display:flex;flex-wrap:wrap;gap:10px;font-size:12.5px;margin-bottom:8px;">
-              <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="chkSg" checked /> Đóng cắt (${sgList.length})</label>
-              <label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="chkBts" checked /> Cột BTS (${btsList.length})</label>
-              <label style="display:flex;align-items:center;gap:5px;cursor:pointer;color:var(--danger)"><input type="checkbox" id="chkVpOnly" /> Chỉ BTS vi phạm</label>
-            </div>
-            <div style="display:flex;gap:6px;">
-              <button class="btn btn-secondary btn-sm" id="btnBaseOsm" style="flex:1">🗺️ Bản đồ</button>
-              <button class="btn btn-secondary btn-sm" id="btnBaseSat" style="flex:1">🛰️ Vệ tinh</button>
-            </div>
-          </div>
-          <div class="map-sidebar-body" id="mapResultsList"></div>
-        </div>
-
-        <div class="map-canvas-wrap">
-          <div id="gisMap"></div>
-          <div class="map-legend">
-            <div class="legend-row"><span class="legend-dot" style="background:#0b5ed7"></span> Recloser</div>
-            <div class="legend-row"><span class="legend-dot" style="background:#7c3aed"></span> LBS</div>
-            <div class="legend-row"><span class="legend-dot" style="background:#0d9488"></span> DCLPT</div>
-            <div class="legend-row"><span class="legend-dot" style="background:#d97706"></span> DCL</div>
-            <div class="legend-row"><span class="legend-dot" style="background:#ef4444"></span> Cột BTS vi phạm HLAT</div>
-            <div class="legend-row"><span class="legend-dot" style="background:#10b981"></span> Cột BTS an toàn</div>
-          </div>
-        </div>
-      </div>
-    `;
-
-    if (typeof L === 'undefined') {
-      container.querySelector('#gisMap').innerHTML = `<div class="empty-hint">Không tải được thư viện bản đồ Leaflet (kiểm tra kết nối internet).</div>`;
-      return;
-    }
-
-    const center = focus ? [focus.lat, focus.lng] : [20.485, 106.025];
-    mapInstance = L.map('gisMap', { zoomControl: true }).setView(center, focus ? 16 : 12);
-
-    const osmLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19,
-      attribution: '&copy; OpenStreetMap',
-    });
-    const satLayer = L.tileLayer(
-      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-      { maxZoom: 19, attribution: 'Esri World Imagery' }
-    );
-    osmLayer.addTo(mapInstance);
-    markerLayer = L.layerGroup().addTo(mapInstance);
-
-    const setBase = (mode) => {
-      state.base = mode;
-      if (mode === 'sat') {
-        if (mapInstance.hasLayer(osmLayer)) mapInstance.removeLayer(osmLayer);
-        satLayer.addTo(mapInstance);
-        container.querySelector('#btnBaseSat').classList.add('btn-primary');
-        container.querySelector('#btnBaseSat').classList.remove('btn-secondary');
-        container.querySelector('#btnBaseOsm').classList.remove('btn-primary');
-        container.querySelector('#btnBaseOsm').classList.add('btn-secondary');
-      } else {
-        if (mapInstance.hasLayer(satLayer)) mapInstance.removeLayer(satLayer);
-        osmLayer.addTo(mapInstance);
-        container.querySelector('#btnBaseOsm').classList.add('btn-primary');
-        container.querySelector('#btnBaseOsm').classList.remove('btn-secondary');
-        container.querySelector('#btnBaseSat').classList.remove('btn-primary');
-        container.querySelector('#btnBaseSat').classList.add('btn-secondary');
-      }
-    };
-    setBase('osm');
-
-    let markerRefs = [];
-
-    function drawMarkers() {
-      markerLayer.clearLayers();
-      markerRefs = [];
-      const qn = U.norm(state.q);
-      const sidebarItems = [];
-
-      if (state.showSg && !state.onlyBtsVp) {
-        sgList.forEach((sg) => {
-          if (state.lo && sg.loCapDien !== state.lo) return;
-          if (state.loai && sg.loaiTB !== state.loai) return;
-          if (qn && !U.norm([sg.tenDoiTuong, sg.loaiTB, sg.viTriCot, sg.diaChi, sg.loCapDien].join(' ')).includes(qn)) return;
-
-          const color = colorForType(sg.loaiTB);
-          const m = L.circleMarker([sg.lat, sg.lng], {
-            radius: sg.loaiTB === 'Recloser' || sg.loaiTB === 'LBS' ? 7 : 5.5,
-            fillColor: color,
-            color: '#ffffff',
-            weight: 1.8,
-            fillOpacity: 0.92,
-          });
-          m.bindPopup(`
-            <div style="min-width:220px;font-family:Inter,sans-serif;font-size:12.5px">
-              <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;color:${color}">${U.esc(sg.tenDoiTuong)}</div>
-              <div><b>Loại TB:</b> ${U.esc(sg.loaiTB)} (${U.esc(sg.chungLoai || '-')})</div>
-              <div><b>Lộ / Cấp ĐA:</b> ${U.esc(sg.loCapDien)} · ${U.esc(sg.capDienAp)} kV · TS: ${U.esc(sg.taiSan)}</div>
-              <div><b>Hãng SX:</b> ${U.esc(sg.hangSX || '-')}</div>
-              <div><b>Vị trí cột:</b> ${U.esc(sg.viTriCot || '-')}</div>
-              <div><b>Địa chỉ:</b> ${U.esc(sg.diaChi || '-')}</div>
-              <div style="margin-top:8px">
-                <a href="https://www.google.com/maps/dir/?api=1&destination=${sg.lat},${sg.lng}" target="_blank" rel="noopener" style="color:#0b5ed7;font-weight:600;text-decoration:none">🧭 Chỉ đường Google Maps ↗</a>
-              </div>
-            </div>
-          `);
-          m.addTo(markerLayer);
-          const refIdx = markerRefs.length;
-          markerRefs.push({ marker: m, lat: sg.lat, lng: sg.lng });
-          sidebarItems.push({
-            refIdx,
-            title: sg.tenDoiTuong,
-            meta: `${sg.loaiTB} · Lộ ${sg.loCapDien} · ${sg.diaChi || sg.viTriCot || ''}`,
-            badge: sg.loaiTB,
-            badgeCls: 'badge-info',
-          });
-        });
-      }
-
-      if (state.showBts) {
-        btsList.forEach((b) => {
-          if (state.onlyBtsVp && !b.viPham) return;
-          if (qn && !U.norm([b.tenCot, b.nhaMang, b.viTri, b.xa].join(' ')).includes(qn)) return;
-
-          const color = b.viPham ? '#ef4444' : '#10b981';
-          // Draw collapse-height safety radius circle for violating BTS towers
-          if (b.viPham && b.chieuCao > 0) {
-            L.circle([b.lat, b.lng], {
-              radius: b.chieuCao,
-              color: '#ef4444',
-              fillColor: '#ef4444',
-              fillOpacity: 0.16,
-              weight: 1.5,
-              dashArray: '4 4',
-            }).addTo(markerLayer);
-          }
-
-          const icon = L.divIcon({
-            className: 'bts-div-icon',
-            html: `<div style="width:22px;height:22px;border-radius:50%;background:${color};border:2.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700">📡</div>`,
-            iconSize: [22, 22],
-            iconAnchor: [11, 11],
-          });
-          const m = L.marker([b.lat, b.lng], { icon });
-          m.bindPopup(`
-            <div style="min-width:230px;font-family:Inter,sans-serif;font-size:12.5px">
-              <div style="font-weight:700;font-size:13.5px;margin-bottom:4px;color:${color}">📡 Cột BTS: ${U.esc(b.tenCot)}</div>
-              <div><b>Nhà mạng:</b> ${U.esc(b.nhaMang)}</div>
-              <div><b>Vị trí:</b> ${U.esc(b.viTri)}</div>
-              <div><b>Khoảng cách tới ĐZ:</b> <b style="color:${b.viPham ? '#dc2626' : '#059669'}">${b.khoangCach} m</b> (Cao ${b.chieuCao} m)</div>
-              <div><b>Đánh giá:</b> <b>${b.viPham ? 'Vi phạm HLAT (' + U.esc(b.mucDoVP) + ')' : 'An toàn'}</b></div>
-              <div style="margin-top:8px">
-                <a href="https://www.google.com/maps/dir/?api=1&destination=${b.lat},${b.lng}" target="_blank" rel="noopener" style="color:#0b5ed7;font-weight:600;text-decoration:none">🧭 Chỉ đường Google Maps ↗</a>
-              </div>
-            </div>
-          `);
-          m.addTo(markerLayer);
-          const refIdx = markerRefs.length;
-          markerRefs.push({ marker: m, lat: b.lat, lng: b.lng });
-          sidebarItems.unshift({
-            refIdx,
-            title: `📡 ${b.tenCot} (${b.nhaMang})`,
-            meta: `KC ${b.khoangCach}m / Cao ${b.chieuCao}m · ${b.viTri}`,
-            badge: b.viPham ? `VP ${b.mucDoVP}` : 'BTS OK',
-            badgeCls: b.viPham ? 'badge-danger' : 'badge-success',
-          });
-        });
-      }
-
-      const listEl = container.querySelector('#mapResultsList');
-      listEl.innerHTML =
-        `<div class="text-muted" style="font-size:12px;margin-bottom:8px">Hiển thị <b>${sidebarItems.length}</b> điểm trên bản đồ (nhấn để định vị):</div>` +
-        sidebarItems
-          .slice(0, 80)
-          .map(
-            (it) => `
-            <div class="map-item" data-ref="${it.refIdx}">
-              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <div class="map-item-title">${U.esc(it.title)}</div>
-                <span class="badge ${it.badgeCls}">${U.esc(it.badge)}</span>
-              </div>
-              <div class="map-item-meta">${U.esc(it.meta)}</div>
-            </div>`
-          )
-          .join('') +
-        (sidebarItems.length > 80 ? `<div class="text-muted text-center" style="font-size:11.5px;padding:6px">...và ${sidebarItems.length - 80} điểm khác (gõ từ khóa để lọc nhanh)</div>` : '');
-
-      listEl.querySelectorAll('.map-item').forEach((el) => {
-        el.addEventListener('click', () => {
-          const ref = markerRefs[Number(el.getAttribute('data-ref'))];
-          if (ref && mapInstance) {
-            mapInstance.flyTo([ref.lat, ref.lng], 16, { duration: 0.6 });
-            setTimeout(() => ref.marker.openPopup(), 450);
-          }
-        });
-      });
-
-      // If focused on a specific target, highlight & open popup
-      if (focus) {
-        const hit = markerRefs.find(
-          (r) => Math.abs(r.lat - focus.lat) < 0.0002 && Math.abs(r.lng - focus.lng) < 0.0002
-        );
-        if (hit) setTimeout(() => hit.marker.openPopup(), 350);
-      }
-    }
-
-    container.querySelector('#mapSearch').addEventListener('input', (e) => { state.q = e.target.value; drawMarkers(); });
-    container.querySelector('#mapLo').addEventListener('change', (e) => { state.lo = e.target.value; drawMarkers(); });
-    container.querySelector('#mapLoai').addEventListener('change', (e) => { state.loai = e.target.value; drawMarkers(); });
-    container.querySelector('#chkSg').addEventListener('change', (e) => { state.showSg = e.target.checked; drawMarkers(); });
-    container.querySelector('#chkBts').addEventListener('change', (e) => { state.showBts = e.target.checked; drawMarkers(); });
-    container.querySelector('#chkVpOnly').addEventListener('change', (e) => { state.onlyBtsVp = e.target.checked; drawMarkers(); });
-    container.querySelector('#btnBaseOsm').addEventListener('click', () => setBase('osm'));
-    container.querySelector('#btnBaseSat').addEventListener('click', () => setBase('sat'));
-
-    drawMarkers();
-    setTimeout(() => { if (mapInstance) mapInstance.invalidateSize(); }, 200);
-  }
-
-  return { render, destroy };
-})();
-
-
 /* === js\auth.js === */
 /* =========================================================
    Authentication, Self-Registration, 1-Click Admin Approval
@@ -4176,13 +3715,10 @@ window.QLKTAuth = (function () {
   };
 
   const PERM_LABELS = [
-    ['viewDashboard', 'Tổng quan & Bản đồ GIS'],
-    ['viewDevices', 'TBA, Recloser, ĐZ, Tụ bù'],
-    ['viewSafety', 'Mối nguy, BTS & TĐLL'],
-    ['viewAssets', 'Tài sản cố định (Mã TS)'],
+    ['viewDashboard', 'Tổng quan & Cảnh báo'],
+    ['viewDevices', 'TBA, Recloser, Đóng cắt, ĐZ, Tụ bù'],
     ['exportExcel', 'Xuất Excel / CSV'],
     ['syncSheet', 'Đồng bộ Google Sheets'],
-    ['editReports', 'Cập nhật Lịch báo cáo'],
     ['manageUsers', 'Quản trị & Duyệt tài khoản'],
   ];
 
@@ -4563,9 +4099,7 @@ window.QLKTAuth = (function () {
   function canAccessView(view) {
     if (!currentUser) return false;
     if (view === 'admin') return hasPerm('manageUsers');
-    if (view === 'assets') return hasPerm('viewAssets');
-    if (view === 'safety') return hasPerm('viewSafety');
-    if (['mba', 'recloser', 'switchgear', 'lines', 'capacitors', 'reports'].includes(view)) return hasPerm('viewDevices');
+    if (['mba', 'recloser', 'switchgear', 'lines', 'capacitors'].includes(view)) return hasPerm('viewDevices');
     return hasPerm('viewDashboard');
   }
 
@@ -5139,15 +4673,11 @@ window.QLKT = (function () {
 
   const VIEW_META = {
     dashboard: ['Tổng quan Quản lý Kỹ thuật', 'Đội Quản lý Điện lực khu vực Bình Lục — Theo dõi trực tuyến'],
-    map: ['Bản đồ Lưới điện GIS', 'Định vị 236 Thiết bị đóng cắt & 10 Cột BTS theo tọa độ GPS'],
-    mba: ['Quản lý Trạm Biến Áp & MBA', 'Theo dõi thông số kỹ thuật, hạn kiểm định & hồ sơ 360° từng TBA'],
+    mba: ['Quản lý Trạm Biến Áp & MBA', 'Theo dõi thông số kỹ thuật, hạn kiểm định & hồ sơ chi tiết từng TBA'],
     recloser: ['Quản lý Recloser & LBS', 'Theo dõi danh pháp 2025/2026, lịch thí nghiệm & kết nối SCADA'],
-    switchgear: ['Thiết bị Đóng cắt Trung áp', 'Danh mục DCL, DCLPT, Recloser, LBS kèm định vị GIS'],
+    switchgear: ['Thiết bị Đóng cắt Trung áp', 'Danh mục DCL, DCLPT, Recloser, LBS trên toàn lưới điện'],
     lines: ['Đường dây, Cáp ngầm & Ti/Tu', 'Chiều dài lưới, tổn thất điện năng (Nemo/CMIS) và lịch thí nghiệm cáp'],
     capacitors: ['Hệ thống Tụ bù Trung/Hạ áp & KH', 'Theo dõi dung lượng, tình trạng vận hành, hư hỏng và thu hồi'],
-    safety: ['An toàn Lưới điện, Mối nguy, BTS & TĐLL', 'Giám sát giao chéo, 2 nguồn, vi phạm hành lang BTS và tiếp địa lặp lại'],
-    assets: ['Tài sản Cố định (Mã TS)', 'Quản lý nguyên giá, khấu hao và giá trị còn lại theo ĐZ/TBA'],
-    reports: ['Lịch Báo cáo Kỹ thuật Định kỳ', 'Theo dõi tiến độ thực hiện các báo cáo tuần / tháng / quý'],
     admin: ['Quản trị Tài khoản & Phân quyền', 'Duyệt đăng ký 1 chạm và phân quyền truy cập theo từng phân hệ'],
   };
 
@@ -5185,15 +4715,11 @@ window.QLKT = (function () {
       if (el) el.textContent = val;
     };
     set('navAlertCount', stats.totalCritical);
-    set('navMapCount', appData.switchgear.filter((x) => x.lat && x.lng).length + appData.cotBTS.filter((x) => x.lat && x.lng).length);
     set('navMbaCount', appData.mba.length);
     set('navRecloserCount', appData.recloser.length);
     set('navSwitchgearCount', appData.switchgear.length);
     set('navLinesCount', appData.dz.feeders.length + appData.capNgam.length);
     set('navCapCount', appData.tuBuTA.length + appData.tuBuKH.length + appData.tuBuHA.length);
-    set('navSafetyCount', appData.moiNguyTT.length + appData.moiNguyHT.length + appData.cotBTS.filter((b) => b.viPham).length);
-    set('navAssetsCount', appData.maTS.length);
-    set('navReportsCount', appData.baoCao.length);
 
     const statusEl = document.getElementById('syncStatusText');
     const timeEl = document.getElementById('syncTimeText');
@@ -5223,6 +4749,9 @@ window.QLKT = (function () {
     if (btnSync) btnSync.classList.toggle('hidden', !canSync);
     if (btnSet) btnSet.classList.toggle('hidden', !canSync);
 
+    const adminGroup = document.getElementById('navAdminGroup');
+    if (adminGroup) adminGroup.classList.toggle('hidden', !window.QLKTAuth.hasPerm('manageUsers'));
+
     const adminBadge = document.getElementById('navAdminBadge');
     const pending = window.QLKTAuth.getPendingCount();
     if (adminBadge) {
@@ -5240,7 +4769,6 @@ window.QLKT = (function () {
     currentOpts = opts;
     toggleSidebar(false);
 
-    // Update sidebar active state
     document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => {
       btn.classList.toggle('active', btn.getAttribute('data-view') === view);
     });
@@ -5249,9 +4777,7 @@ window.QLKT = (function () {
     document.getElementById('pageTitle').textContent = title;
     document.getElementById('pageSubtitle').textContent = subtitle;
 
-    // Clean up heavy views before switching
     if (view !== 'dashboard') window.QLKTDashboard.destroyCharts();
-    if (view !== 'map') window.QLKTMap.destroy();
 
     const main = document.getElementById('mainContent');
     main.scrollTop = 0;
@@ -5259,21 +4785,13 @@ window.QLKT = (function () {
 
     switch (view) {
       case 'dashboard': window.QLKTDashboard.render(main, appData); break;
-      case 'map': window.QLKTMap.render(main, appData, opts.focus || null); break;
       case 'mba': window.QLKTModules.renderMba(main, appData, opts); break;
       case 'recloser': window.QLKTModules.renderRecloser(main, appData, opts); break;
       case 'switchgear': window.QLKTModules.renderSwitchgear(main, appData, opts); break;
       case 'lines': window.QLKTModules.renderLines(main, appData, opts); break;
       case 'capacitors': window.QLKTModules.renderCapacitors(main, appData, opts); break;
-      case 'safety': window.QLKTModules.renderSafety(main, appData, opts); break;
-      case 'assets': window.QLKTModules.renderAssets(main, appData, opts); break;
-      case 'reports': window.QLKTModules.renderReports(main, appData, opts); break;
       case 'admin': window.QLKTAuth.renderAdminView(main); break;
     }
-  }
-
-  function focusOnMap(lat, lng, label) {
-    navigate('map', { focus: { lat, lng, label } });
   }
 
   async function syncLive() {
@@ -5377,8 +4895,7 @@ window.QLKT = (function () {
       if (U.norm([s.tenDoiTuong, s.loaiTB, s.viTriCot, s.diaChi].join(' ')).includes(qn)) {
         pushHit('Đóng cắt', 'badge-neutral', s.tenDoiTuong, `${s.loaiTB} · Lộ ${s.loCapDien} · ${s.diaChi}`, () => {
           closeGlobalSearch();
-          if (s.lat && s.lng) focusOnMap(s.lat, s.lng, s.tenDoiTuong);
-          else navigate('switchgear');
+          navigate('switchgear');
         });
       }
     });
@@ -5391,27 +4908,6 @@ window.QLKT = (function () {
         });
       }
     });
-
-    appData.cotBTS.forEach((b) => {
-      if (U.norm([b.tenCot, b.nhaMang, b.viTri, b.xa].join(' ')).includes(qn)) {
-        pushHit('Cột BTS', b.viPham ? 'badge-danger' : 'badge-success', `${b.tenCot} (${b.nhaMang})`, `${b.viTri} · KC ${b.khoangCach}m`, () => {
-          closeGlobalSearch();
-          if (b.lat && b.lng) focusOnMap(b.lat, b.lng, b.tenCot);
-          else navigate('safety', { subtab: 'bts' });
-        });
-      }
-    });
-
-    if (!window.QLKTAuth || window.QLKTAuth.hasPerm('viewAssets')) {
-      appData.maTS.forEach((a) => {
-        if (hits.length < 36 && U.norm([a.soThe, a.tenTS, a.tenDZ_TBA].join(' ')).includes(qn)) {
-          pushHit('Mã TS', 'badge-neutral', `${a.soThe} — ${a.tenDZ_TBA || ''}`, a.tenTS, () => {
-            closeGlobalSearch();
-            navigate('assets');
-          });
-        }
-      });
-    }
 
     if (hits.length === 0) {
       out.innerHTML = `<div class="empty-hint">Không tìm thấy kết quả nào khớp với "<b>${U.esc(query)}</b>".</div>`;
@@ -5546,7 +5042,6 @@ window.QLKT = (function () {
 
   return {
     navigate,
-    focusOnMap,
     syncLive,
     openDrawer,
     closeDrawer,

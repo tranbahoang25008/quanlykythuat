@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>QLKT Lưới Điện — Đội Quản lý Điện lực khu vực Bình Lục</title>
+  <meta name="robots" content="noindex, nofollow, noarchive" />
+  <title>PC NINH BÌNH - ĐIỆN LỰC BÌNH LỤC — Quản lý Kỹ thuật Lưới điện</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -1192,149 +1193,457 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
   .print-target { border: none !important; box-shadow: none !important; }
 }
 
+/* =========================================================
+   UNIFIED EVN BÌNH LỤC TOP-HEADER & HORIZONTAL TAB LAYOUT
+   (Matching dlbl-theodoitonthat & dlbl-thuvienvanban)
+   ========================================================= */
+.app-shell-top {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+}
+
+/* 1. EVN Blue Top Banner */
+.evn-top-header {
+  background: linear-gradient(135deg, #0a4c95 0%, #0b63b8 100%);
+  color: #fff;
+  padding: 9px 24px;
+  box-shadow: 0 2px 10px rgba(10, 76, 149, 0.2);
+}
+.evn-top-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: nowrap;
+}
+.evn-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.evn-brand-mark svg { width: 32px; height: 32px; display: block; flex-shrink: 0; }
+.evn-brand h1 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.15px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.evn-subline {
+  margin: 1px 0 0;
+  font-size: 11px;
+  color: rgba(219, 234, 254, 0.9);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.evn-sep { opacity: 0.55; }
+.sync-inline { display: inline-flex; align-items: center; gap: 5px; }
+.evn-top-header .sync-dot {
+  width: 7px; height: 7px;
+  background: #34d399;
+  box-shadow: 0 0 0 2.5px rgba(52, 211, 153, 0.3);
+}
+
+.evn-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.11);
+  color: #fff;
+  padding: 5px 9px;
+  border-radius: 7px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.14s;
+}
+.top-btn:hover { background: rgba(255, 255, 255, 0.22); }
+.top-btn-sync { background: #10b981; border-color: #34d399; color: #fff; }
+.top-btn-sync:hover { background: #059669; }
+.top-btn-ghost { background: transparent; border-color: rgba(255, 255, 255, 0.18); }
+.top-btn-icon { padding: 5px 7px; }
+
+.evn-user-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(15, 23, 42, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  padding: 2.5px 4px 2.5px 10px;
+  font-size: 11.5px;
+  color: #fff;
+}
+.evn-role-tag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #e0f2fe;
+  font-weight: 600;
+}
+.pill-mini-btn {
+  border: none;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s;
+}
+.pill-mini-btn:hover { background: rgba(255, 255, 255, 0.28); }
+.pill-logout:hover { background: #dc2626; }
+
+/* 2. Sticky Horizontal Navigation Bar */
+.nav-unified-wrap {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 0 24px;
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+.nav-unified {
+  max-width: 1440px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: 48px;
+}
+.nav-left-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  flex-shrink: 0;
+}
+.nav-divider {
+  width: 1px;
+  height: 24px;
+  background: var(--border);
+  display: inline-block;
+}
+.btn-home-green.nav-item {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1.5px solid #a7f3d0;
+  background: #ecfdf5;
+  color: #047857;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s, background 0.14s, box-shadow 0.14s, color 0.14s;
+}
+[data-theme="dark"] .btn-home-green.nav-item {
+  background: rgba(16, 185, 129, 0.14);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+.btn-home-green.nav-item:hover {
+  background: #d1fae5;
+  color: #065f46;
+}
+.btn-home-green.nav-item.active,
+.btn-home-green.nav-item.active:hover {
+  border-color: #059669;
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.32);
+}
+.btn-home-green.nav-item .tab-svg svg { color: currentColor; }
+
+.tab-bar {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+
+.nav-pill.nav-item {
+  width: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 13px 13px;
+  border: none;
+  border-radius: 0;
+  border-bottom: 2.5px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.14s, border-color 0.14s, background 0.14s;
+}
+.nav-pill.nav-item:hover { color: var(--primary); background: var(--surface-alt); }
+.nav-pill.nav-item.active {
+  color: var(--primary);
+  background: rgba(11, 99, 184, 0.06);
+  border-bottom-color: var(--primary);
+  font-weight: 700;
+}
+.tab-svg {
+  width: 17px; height: 17px;
+  display: inline-flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.tab-svg svg { width: 17px; height: 17px; display: block; }
+.t-cnt {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  color: var(--text-subtle);
+}
+.nav-pill.nav-item.active .t-cnt { background: var(--primary-soft); color: var(--primary); }
+.t-cnt.badge-danger { background: var(--danger); color: #fff; }
+
+/* Compact Recloser 9-column table so all headers stay visible at 1366px */
+.data-table.rcl-table th {
+  white-space: normal;
+  line-height: 1.3;
+  font-size: 10.5px;
+  padding: 9px 7px;
+}
+.data-table.rcl-table td {
+  padding: 8px 7px;
+  font-size: 12.2px;
+  white-space: normal;
+}
+.data-table.rcl-table .badge {
+  white-space: normal;
+  text-align: left;
+  line-height: 1.3;
+}
+.ov-alert-strip {
+  padding: 8px 12px;
+  gap: 6px;
+}
+.ov-alert-pill {
+  padding: 3px 8.5px;
+  font-size: 11.5px;
+}
+
+/* 3. Full-Width Centered Main Content */
+.main-content-full {
+  max-width: 1440px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 16px 24px 36px;
+  flex: 1;
+}
+.view-header-bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.view-header-bar .page-title { font-size: 18px; font-weight: 800; margin: 0; }
+.view-header-bar .page-subtitle { font-size: 12.5px; color: var(--text-subtle); margin-top: 2px; }
+
+/* Compact PMIS Report Subtabs */
+.rf-subtabs {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.rf-subtab {
+  padding: 6px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.rf-subtab.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+}
+
+@media (max-width: 1180px) {
+  .evn-top-inner { flex-wrap: wrap; }
+}
+@media (max-width: 900px) {
+  .evn-top-header { padding: 10px 14px; }
+  .nav-unified-wrap { padding: 0 12px; }
+  .main-content-full { padding: 14px 12px 28px; }
+  .evn-role-tag, .top-btn-ghost { display: none; }
+}
+@media print {
+  .evn-top-header, .nav-unified-wrap, .view-header-bar { display: none !important; }
+  .main-content-full { padding: 0 !important; max-width: 100% !important; }
+}
+
 </style>
 </head>
 <body>
   <!-- Auth Gate (Login / Register) -->
   <div id="authGate" class="auth-gate hidden"></div>
 
-  <div id="appShell" class="app-shell hidden">
-    <!-- Mobile Backdrop -->
-    <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="QLKT.toggleSidebar(false)"></div>
-
-    <!-- Sidebar -->
-    <aside id="sidebar" class="sidebar">
-      <div class="sidebar-brand">
-        <div class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 28 28" fill="none">
-            <rect width="28" height="28" rx="8" fill="url(#evnGrad)"/>
-            <path d="M15.8 5L8.2 15.2h5.1L12.2 23l7.6-10.2h-5.1L15.8 5z" fill="#fff"/>
-            <defs>
-              <linearGradient id="evnGrad" x1="0" y1="0" x2="28" y2="28">
-                <stop offset="0%" stop-color="#0b5ed7"/>
-                <stop offset="100%" stop-color="#0ea5e9"/>
-              </linearGradient>
-            </defs>
-          </svg>
-        </div>
-        <div class="brand-text">
-          <div class="brand-title">QLKT Lưới Điện</div>
-          <div class="brand-sub">Điện lực Bình Lục</div>
-        </div>
-        <button class="icon-btn mobile-only" onclick="QLKT.toggleSidebar(false)" title="Đóng menu">✕</button>
-      </div>
-
-      <nav class="sidebar-nav" id="sidebarNav">
-        <div class="nav-group-label">Điều hành & Giám sát</div>
-        <button class="nav-item active" data-view="dashboard">
-          <span class="nav-icon" style="--nav-icon-color:#0b5ed7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2.5"/><path d="M7 11h2.2l1.6-3.2 2.4 5.2 1.6-2H17"/><path d="M8 21h8M12 17v4"/></svg></span>
-          <span class="nav-label">Tổng quan & Cảnh báo</span>
-          <span class="nav-badge badge-danger" id="navAlertCount">0</span>
-        </button>
-
-        <div class="nav-group-label">Thiết bị & Đường dây</div>
-        <button class="nav-item" data-view="mba">
-          <span class="nav-icon" style="--nav-icon-color:#0b5ed7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3"/><circle cx="12" cy="9.2" r="4.2"/><circle cx="12" cy="14.8" r="4.2"/></svg></span>
-          <span class="nav-label">TBA & Máy biến áp</span>
-          <span class="nav-badge" id="navMbaCount">0</span>
-        </button>
-        <button class="nav-item" data-view="recloser">
-          <span class="nav-icon" style="--nav-icon-color:#0284c7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3M12 3v3M16 3v3"/><rect x="5" y="6" width="14" height="12" rx="2"/><path d="M9.2 11.2a3.1 3.1 0 0 1 5.4-1.2"/><path d="M14.8 8.2v2h-2"/><path d="M14.8 12.8a3.1 3.1 0 0 1-5.4 1.2"/><path d="M9.2 15.8v-2h2"/><path d="M12 18v3"/></svg></span>
-          <span class="nav-label">Recloser & LBS</span>
-          <span class="nav-badge" id="navRecloserCount">0</span>
-        </button>
-        <button class="nav-item" data-view="lines">
-          <span class="nav-icon" style="--nav-icon-color:#d97706"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L7 22M12 2l5 20"/><path d="M3 7.5h18M5 12.5h14"/><path d="M3 7.5v2M21 7.5v2M5 12.5v2M19 12.5v2"/><path d="M8.5 16.5l7-4M15.5 16.5l-7-4"/><path d="M5 22h14"/></svg></span>
-          <span class="nav-label">Đường dây & Cáp ngầm</span>
-          <span class="nav-badge" id="navLinesCount">0</span>
-        </button>
-        <button class="nav-item" data-view="capacitors">
-          <span class="nav-icon" style="--nav-icon-color:#059669"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h7.5"/><path d="M14.5 12H22"/><path d="M9.5 5.5v13"/><path d="M14.5 5.5v13"/><path d="M6 7.5h1.5M6.75 6.75v1.5" stroke-width="1.6"/></svg></span>
-          <span class="nav-label">Hệ thống Tụ bù</span>
-          <span class="nav-badge" id="navCapCount">0</span>
-        </button>
-        <button class="nav-item" data-view="export_report">
-          <span class="nav-icon" style="--nav-icon-color:#0b5ed7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5M8 9h2"/></svg></span>
-          <span class="nav-label">Xuất Báo cáo Tổng hợp</span>
-          <span class="nav-badge badge-info">PMIS</span>
-        </button>
-
-        <div class="nav-group-label hidden" id="navAdminGroup">Quản trị hệ thống</div>
-        <button class="nav-item hidden" id="navAdminItem" data-view="admin">
-          <span class="nav-icon" style="--nav-icon-color:#7c3aed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.5-3 8.2-7 9.5-4-1.3-7-5-7-9.5V6l7-3z"/><path d="M9.2 12.2l1.9 1.9 3.8-4.1"/></svg></span>
-          <span class="nav-label">Quản trị & Duyệt TK</span>
-          <span class="nav-badge" id="navAdminBadge">0</span>
-        </button>
-      </nav>
-
-      <div class="sidebar-footer">
-        <div class="sync-card">
-          <div class="sync-card-head">
-            <span class="sync-dot" id="syncDot"></span>
-            <span id="syncStatusText">Dữ liệu đồng bộ sẵn</span>
+  <!-- Main App Shell (Unified EVN Executive Top-Header + Horizontal Nav) -->
+  <div id="appShell" class="app-shell-top hidden">
+    <!-- 1. EVN Blue Executive Banner -->
+    <header class="evn-top-header no-print">
+      <div class="evn-top-inner">
+        <div class="evn-brand">
+          <div class="evn-brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 28 28" fill="none">
+              <rect width="28" height="28" rx="8" fill="rgba(255,255,255,0.16)" stroke="rgba(255,255,255,0.35)"/>
+              <path d="M15.8 5L8.2 15.2h5.1L12.2 23l7.6-10.2h-5.1L15.8 5z" fill="#fff"/>
+            </svg>
           </div>
-          <div class="sync-time" id="syncTimeText">Cập nhật: --</div>
-          <div class="sync-actions">
-            <button class="btn btn-primary btn-xs" id="btnSyncNow" onclick="QLKT.syncLive()">
-              ↻ Đồng bộ Google Sheet
-            </button>
-          </div>
-        </div>
-        <a id="sourceSheetLink" class="source-link" href="https://docs.google.com/spreadsheets/d/1S2F_UVc9uJRlBMkhPRLO4T3VftW2T6_E1HlNkTVWznA/edit?gid=2017234728#gid=2017234728" target="_blank" rel="noopener">
-          📄 Mở Google Sheets gốc ↗
-        </a>
-        <div class="suite-links">
-          <a href="https://dlbl-theodoitonthat.vercel.app" target="_blank" rel="noopener" title="Hệ thống Báo cáo TTĐN Bình Lục">📉 BC TTĐN ↗</a>
-          <a href="https://dlbl-thuvienvanban.vercel.app" target="_blank" rel="noopener" title="Thư viện Văn bản D-Office Bình Lục">📚 D-Office ↗</a>
-        </div>
-      </div>
-    </aside>
-
-    <!-- Main Area -->
-    <div class="main-wrap">
-      <!-- Topbar -->
-      <header class="topbar">
-        <div class="topbar-left">
-          <button class="icon-btn mobile-only" onclick="QLKT.toggleSidebar(true)" title="Mở menu">☰</button>
           <div>
-            <h1 class="page-title" id="pageTitle">Tổng quan Quản lý Kỹ thuật</h1>
-            <div class="page-subtitle" id="pageSubtitle">Đội Quản lý Điện lực khu vực Bình Lục — Theo dõi trực tuyến</div>
+            <h1>PC NINH BÌNH - ĐIỆN LỰC BÌNH LỤC</h1>
+            <p class="evn-subline">
+              <span>Quản lý Kỹ thuật Lưới điện Trực tuyến</span>
+              <span class="evn-sep">·</span>
+              <span class="sync-inline"><span class="sync-dot" id="syncDot"></span> <span id="syncStatusText">Dữ liệu sẵn sàng</span> (<span id="syncTimeText">--</span>)</span>
+            </p>
           </div>
         </div>
 
-        <div class="topbar-right">
-          <div class="global-search-box" onclick="QLKT.openGlobalSearch()">
-            <span class="search-icon">🔍</span>
-            <span class="search-placeholder">Tìm nhanh TBA, Recloser, Cáp ngầm...</span>
-            <kbd>Ctrl K</kbd>
-          </div>
+        <div class="evn-top-actions">
+          <button class="top-btn top-btn-sync" id="btnSyncNow" onclick="QLKT.syncLive()" title="Đồng bộ dữ liệu mới nhất từ Google Sheets">
+            ↻ Đồng bộ
+          </button>
+          <button class="top-btn top-btn-icon" onclick="QLKT.openGlobalSearch()" title="Tìm kiếm nhanh (Ctrl+K)">
+            🔍
+          </button>
+          <a id="sourceSheetLink" class="top-btn" href="https://docs.google.com/spreadsheets/d/1S2F_UVc9uJRlBMkhPRLO4T3VftW2T6_E1HlNkTVWznA/edit?gid=2017234728#gid=2017234728" target="_blank" rel="noopener" title="Mở Google Sheets gốc">
+            📄 Sheet ↗
+          </a>
+          <a class="top-btn top-btn-ghost" href="https://dlbl-theodoitonthat.vercel.app" target="_blank" rel="noopener" title="Báo cáo TTĐN Bình Lục">TTĐN ↗</a>
+          <a class="top-btn top-btn-ghost" href="https://dlbl-thuvienvanban.vercel.app" target="_blank" rel="noopener" title="Thư viện Văn bản D-Office">D-Office ↗</a>
 
-          <button class="icon-btn" id="btnSettings" onclick="QLKT.openSettings()" title="Cài đặt nguồn Google Sheets">⚙️</button>
-          <button class="icon-btn" id="btnTheme" onclick="QLKT.toggleTheme()" title="Chuyển chế độ Sáng/Tối">🌙</button>
+          <button class="top-btn top-btn-icon" id="btnSettings" onclick="QLKT.openSettings()" title="Cài đặt nguồn Google Sheets">⚙️</button>
+          <button class="top-btn top-btn-icon" id="btnTheme" onclick="QLKT.toggleTheme()" title="Chuyển chế độ Sáng/Tối">🌙</button>
 
-          <div class="user-chip" id="userChip">
-            <div class="user-chip-info">
-              <div class="user-chip-name mono" id="userChipName">--</div>
-              <div class="user-chip-role" id="userChipRole">--</div>
-            </div>
-            <button class="icon-btn" style="width:30px;height:30px;font-size:13px" onclick="QLKTAuth.openChangePasswordModal()" title="Đổi mật khẩu">🔑</button>
-            <button class="icon-btn" style="width:30px;height:30px;font-size:13px" onclick="QLKTAuth.logout()" title="Đăng xuất">🚪</button>
+          <div class="evn-user-pill" id="userChip">
+            <span class="mono" id="userChipName">--</span>
+            <span class="evn-role-tag" id="userChipRole">--</span>
+            <button class="pill-mini-btn" onclick="QLKTAuth.openChangePasswordModal()" title="Đổi mật khẩu">🔑</button>
+            <button class="pill-mini-btn pill-logout" onclick="QLKTAuth.logout()" title="Đăng xuất">Đăng xuất</button>
           </div>
         </div>
-      </header>
-
-      <!-- Live Sync Progress Bar -->
-      <div id="syncProgressWrap" class="sync-progress-wrap hidden">
-        <div class="sync-progress-bar" id="syncProgressBar"></div>
-        <span class="sync-progress-label" id="syncProgressLabel">Đang đồng bộ...</span>
       </div>
+    </header>
 
-      <!-- View Container -->
-      <main id="mainContent" class="main-content"></main>
+    <!-- 2. Unified Sticky Horizontal Navigation Bar (Matching TTĐN & D-Office) -->
+    <div class="nav-unified-wrap no-print">
+      <div class="nav-unified" id="sidebarNav">
+        <div class="nav-left-group">
+          <button class="btn-home-green nav-item active" data-view="dashboard">
+            <span class="tab-svg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="14" rx="2.5"/><path d="M7 11h2.2l1.6-3.2 2.4 5.2 1.6-2H17"/><path d="M8 21h8M12 17v4"/></svg></span>
+            <span>Tổng quan</span>
+            <span class="home-cnt hidden" id="navAlertCount">0</span>
+          </button>
+          <span class="nav-divider" aria-hidden="true"></span>
+        </div>
+
+        <nav class="tab-bar">
+          <button class="nav-pill nav-item" data-view="mba">
+            <span class="tab-svg" style="color:#0b63b8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M12 19v3"/><circle cx="12" cy="9.2" r="4.2"/><circle cx="12" cy="14.8" r="4.2"/></svg></span>
+            <span>TBA &amp; MBA</span>
+            <span class="t-cnt" id="navMbaCount">0</span>
+          </button>
+
+          <button class="nav-pill nav-item" data-view="recloser">
+            <span class="tab-svg" style="color:#0284c7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3M12 3v3M16 3v3"/><rect x="5" y="6" width="14" height="12" rx="2"/><path d="M9.2 11.2a3.1 3.1 0 0 1 5.4-1.2"/><path d="M14.8 8.2v2h-2"/><path d="M14.8 12.8a3.1 3.1 0 0 1-5.4 1.2"/><path d="M9.2 15.8v-2h2"/><path d="M12 18v3"/></svg></span>
+            <span>Recloser &amp; LBS</span>
+            <span class="t-cnt" id="navRecloserCount">0</span>
+          </button>
+
+          <button class="nav-pill nav-item" data-view="lines">
+            <span class="tab-svg" style="color:#d97706"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L7 22M12 2l5 20"/><path d="M3 7.5h18M5 12.5h14"/><path d="M3 7.5v2M21 7.5v2M5 12.5v2M19 12.5v2"/><path d="M8.5 16.5l7-4M15.5 16.5l-7-4"/><path d="M5 22h14"/></svg></span>
+            <span>Đường dây &amp; Cáp</span>
+            <span class="t-cnt" id="navLinesCount">0</span>
+          </button>
+
+          <button class="nav-pill nav-item" data-view="capacitors">
+            <span class="tab-svg" style="color:#059669"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h7.5"/><path d="M14.5 12H22"/><path d="M9.5 5.5v13"/><path d="M14.5 5.5v13"/><path d="M6 7.5h1.5M6.75 6.75v1.5" stroke-width="1.6"/></svg></span>
+            <span>Hệ thống Tụ bù</span>
+            <span class="t-cnt" id="navCapCount">0</span>
+          </button>
+
+          <button class="nav-pill nav-item nav-pill-pmis" data-view="export_report">
+            <span class="tab-svg" style="color:#0b63b8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5M8 9h2"/></svg></span>
+            <span>Xuất Báo cáo PMIS</span>
+          </button>
+
+          <button class="nav-pill nav-item hidden" id="navAdminItem" data-view="admin">
+            <span class="tab-svg" style="color:#7c3aed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5.5c0 4.5-3 8.2-7 9.5-4-1.3-7-5-7-9.5V6l7-3z"/><path d="M9.2 12.2l1.9 1.9 3.8-4.1"/></svg></span>
+            <span>Quản trị TK</span>
+            <span class="t-cnt" id="navAdminBadge">0</span>
+          </button>
+        </nav>
+      </div>
     </div>
+
+    <!-- Live Sync Progress Bar -->
+    <div id="syncProgressWrap" class="sync-progress-wrap hidden no-print">
+      <div class="sync-progress-bar" id="syncProgressBar"></div>
+      <span class="sync-progress-label" id="syncProgressLabel">Đang đồng bộ...</span>
+    </div>
+
+    <!-- 3. Full-Width Centered Main Content -->
+    <main class="main-content-full">
+      <div class="view-header-bar no-print">
+        <div>
+          <h2 class="page-title" id="pageTitle">Tổng quan Quản lý Kỹ thuật</h2>
+          <div class="page-subtitle" id="pageSubtitle">Đội Quản lý Điện lực khu vực Bình Lục — Theo dõi trực tuyến</div>
+        </div>
+      </div>
+      <div id="mainContent"></div>
+    </main>
   </div>
 
-  <!-- Slide-over Detail Drawer (e.g., Full TBA 360° profile + cross-linked assets/capacitors/hazards) -->
+  <!-- Slide-over Detail Drawer -->
   <div id="drawerOverlay" class="drawer-overlay hidden" onclick="QLKT.closeDrawer()"></div>
   <aside id="detailDrawer" class="detail-drawer hidden" aria-hidden="true">
     <div class="drawer-header">
@@ -1356,7 +1665,7 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
         <button class="icon-btn" onclick="QLKT.closeGlobalSearch()">✕</button>
       </div>
       <div id="globalSearchResults" class="search-modal-results">
-        <div class="empty-hint">Gõ ít nhất 2 ký tự để tìm kiếm đồng thời trên tất cả 15 nhóm dữ liệu kỹ thuật.</div>
+        <div class="empty-hint">Gõ ít nhất 2 ký tự để tìm kiếm nhanh trên TBA, Recloser, Cáp ngầm...</div>
       </div>
     </div>
   </div>
@@ -1365,29 +1674,25 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
   <div id="settingsModal" class="modal-overlay hidden" onclick="if(event.target===this) QLKT.closeSettings()">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>⚙️ Cài đặt Nguồn Dữ liệu & Đồng bộ Trực tuyến</h3>
+        <h3>⚙️ Cài đặt Nguồn Dữ liệu &amp; Đồng bộ Trực tuyến</h3>
         <button class="icon-btn" onclick="QLKT.closeSettings()">✕</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
           <label for="cfgSheetId">Google Spreadsheet ID (hoặc dán nguyên đường link Google Sheets)</label>
           <input id="cfgSheetId" type="text" class="input" />
-          <small class="form-help">Mặc định kết nối trực tiếp tới bảng tính quản lý kỹ thuật Bình Lục. Bảng tính cần bật chế độ "Bất kỳ ai có đường liên kết đều có thể xem".</small>
+          <small class="form-help">Mặc định kết nối trực tiếp tới bảng tính quản lý kỹ thuật Bình Lục.</small>
         </div>
         <div class="form-group checkbox-row">
           <input id="cfgAutoSync" type="checkbox" />
           <label for="cfgAutoSync">Tự động đồng bộ dữ liệu mới nhất từ Google Sheets mỗi khi mở trang web</label>
-        </div>
-        <div class="info-box">
-          <strong>Cách cập nhật dữ liệu hàng ngày:</strong><br/>
-          Kỹ thuật viên chỉ cần sửa trực tiếp trên Google Sheets như bình thường → bấm nút <b>"↻ Đồng bộ Google Sheet"</b> ở góc trái web để toàn bộ biểu đồ, cảnh báo, bản đồ GIS và bảng tra cứu cập nhật ngay lập tức.
         </div>
       </div>
       <div class="modal-footer">
         <button class="btn btn-ghost" onclick="QLKT.resetLocalData()">Khôi phục bản gốc</button>
         <div style="display:flex;gap:8px;">
           <button class="btn btn-secondary" onclick="QLKT.closeSettings()">Đóng</button>
-          <button class="btn btn-primary" onclick="QLKT.saveSettings()">Lưu & Đồng bộ</button>
+          <button class="btn btn-primary" onclick="QLKT.saveSettings()">Lưu &amp; Đồng bộ</button>
         </div>
       </div>
     </div>
@@ -1397,30 +1702,17 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
   <div id="adminCreateModal" class="modal-overlay hidden" onclick="if(event.target===this) this.classList.add('hidden')">
     <div class="modal-card">
       <div class="modal-header">
-        <h3>➕ Tạo & Kích hoạt Tài khoản Mới</h3>
+        <h3>➕ Tạo &amp; Kích hoạt Tài khoản Mới</h3>
         <button class="icon-btn" onclick="document.getElementById('adminCreateModal').classList.add('hidden')">✕</button>
       </div>
       <form id="adminCreateForm">
         <div class="modal-body">
-          <div class="form-group">
-            <label for="cuUser">Tên đăng nhập *</label>
-            <input id="cuUser" class="input" type="text" placeholder="Ví dụ: npc\NguyenVanA" required />
-          </div>
-          <div class="form-group">
-            <label for="cuName">Họ và tên *</label>
-            <input id="cuName" class="input" type="text" placeholder="Nguyễn Văn A" required />
-          </div>
-          <div class="form-group">
-            <label for="cuUnit">Đơn vị / Tổ công tác</label>
-            <input id="cuUnit" class="input" type="text" placeholder="Tổ QLVH 1, Phòng Kỹ thuật..." />
-          </div>
+          <div class="form-group"><label for="cuUser">Tên đăng nhập *</label><input id="cuUser" class="input" type="text" placeholder="Ví dụ: npc\NguyenVanA" required /></div>
+          <div class="form-group"><label for="cuName">Họ và tên *</label><input id="cuName" class="input" type="text" placeholder="Nguyễn Văn A" required /></div>
+          <div class="form-group"><label for="cuUnit">Đơn vị / Tổ công tác</label><input id="cuUnit" class="input" type="text" placeholder="Tổ QLVH 1, Phòng Kỹ thuật..." /></div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-            <div class="form-group">
-              <label for="cuPass">Mật khẩu * (≥6 ký tự)</label>
-              <input id="cuPass" class="input" type="password" minlength="6" required />
-            </div>
-            <div class="form-group">
-              <label for="cuRole">Vai trò</label>
+            <div class="form-group"><label for="cuPass">Mật khẩu * (≥6 ký tự)</label><input id="cuPass" class="input" type="password" minlength="6" required /></div>
+            <div class="form-group"><label for="cuRole">Vai trò</label>
               <select id="cuRole" class="select" style="width:100%">
                 <option value="qlvh">Tổ QLVH</option>
                 <option value="kythuat">Kỹ thuật viên</option>
@@ -1432,7 +1724,7 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="document.getElementById('adminCreateModal').classList.add('hidden')">Hủy</button>
-          <button type="submit" class="btn btn-primary">✅ Tạo & Kích hoạt ngay</button>
+          <button type="submit" class="btn btn-primary">✅ Tạo &amp; Kích hoạt ngay</button>
         </div>
       </form>
     </div>
@@ -1447,18 +1739,9 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
       </div>
       <form id="changePwForm">
         <div class="modal-body">
-          <div class="form-group">
-            <label for="cpOld">Mật khẩu hiện tại *</label>
-            <input id="cpOld" class="input" type="password" required />
-          </div>
-          <div class="form-group">
-            <label for="cpNew">Mật khẩu mới * (≥6 ký tự)</label>
-            <input id="cpNew" class="input" type="password" minlength="6" required />
-          </div>
-          <div class="form-group">
-            <label for="cpNew2">Nhập lại mật khẩu mới *</label>
-            <input id="cpNew2" class="input" type="password" minlength="6" required />
-          </div>
+          <div class="form-group"><label for="cpOld">Mật khẩu hiện tại *</label><input id="cpOld" class="input" type="password" required /></div>
+          <div class="form-group"><label for="cpNew">Mật khẩu mới * (≥6 ký tự)</label><input id="cpNew" class="input" type="password" minlength="6" required /></div>
+          <div class="form-group"><label for="cpNew2">Nhập lại mật khẩu mới *</label><input id="cpNew2" class="input" type="password" minlength="6" required /></div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="document.getElementById('changePwModal').classList.add('hidden')">Đóng</button>
@@ -3032,7 +3315,7 @@ window.QLKTModules = (function () {
           <button class="btn btn-secondary btn-sm" id="rclExport">⬇ Xuất CSV</button>
         </div>
         <div class="table-wrap">
-          <table class="data-table">
+          <table class="data-table rcl-table">
             <thead>
               <tr>
                 <th>Loại thiết bị</th>
@@ -4674,16 +4957,16 @@ window.QLKTReport = (function () {
       <div class="evn-doc">
         <table class="evn-doc-hdr">
           <tr>
-            <td style="width:46%;text-align:center">
-              <div style="font-size:12px">${U.esc(R.donViCapTren)}</div>
-              <div style="font-weight:700;font-size:12.5px">${U.esc(R.donVi)}</div>
+            <td style="width:49%;text-align:center;vertical-align:top">
+              <div style="font-size:11px;white-space:nowrap">${U.esc(R.donViCapTren)}</div>
+              <div style="font-weight:700;font-size:11px;white-space:nowrap">${U.esc(R.donVi)}</div>
               <div style="width:90px;height:1px;background:#000;margin:4px auto"></div>
             </td>
-            <td style="width:54%;text-align:center">
-              <div style="font-weight:700;font-size:12.5px">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
-              <div style="font-weight:700;font-size:12.5px">Độc lập - Tự do - Hạnh phúc</div>
-              <div style="width:130px;height:1px;background:#000;margin:4px auto"></div>
-              <div style="font-style:italic;font-size:12px;margin-top:4px">${dateLine}</div>
+            <td style="width:51%;text-align:center;vertical-align:top">
+              <div style="font-weight:700;font-size:11px;white-space:nowrap">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+              <div style="font-weight:700;font-size:11.5px;white-space:nowrap">Độc lập - Tự do - Hạnh phúc</div>
+              <div style="width:125px;height:1px;background:#000;margin:4px auto"></div>
+              <div style="font-style:italic;font-size:11.5px;margin-top:3px">${dateLine}</div>
             </td>
           </tr>
         </table>
@@ -4955,83 +5238,102 @@ window.QLKTReport = (function () {
       container.querySelector('#reportPreviewBox').innerHTML = buildOfficialDocHtml(R);
     }
 
+    let formTab = 'dz';
+
     function drawForm() {
       const wrap = container.querySelector('#reportFormWrap');
       wrap.innerHTML = `
-        <div class="rf-row-3">
+        <div class="rf-row-3" style="margin-bottom:10px">
           <div class="form-group"><label>Kỳ báo cáo</label><input class="input" data-path="kyBaoCao" value="${U.esc(R.kyBaoCao)}" /></div>
           <div class="form-group"><label>Người lập</label><input class="input" data-path="nguoiLap" value="${U.esc(R.nguoiLap || '')}" /></div>
           <div class="form-group"><label>Lãnh đạo ký</label><input class="input" data-path="lanhDao" value="${U.esc(R.lanhDao || '')}" /></div>
         </div>
 
-        <div class="rf-sec">a. Đường dây trung thế (km) — PMIS 02</div>
-        <div class="rf-row-3">
-          <div class="form-group"><label>35kV ĐL — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.tong" value="${R.dz.v35.dl.tong}" /></div>
-          <div class="form-group"><label>35kV ĐL — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.trenKhong" value="${R.dz.v35.dl.trenKhong}" /></div>
-          <div class="form-group"><label>35kV ĐL — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.capNgam" value="${R.dz.v35.dl.capNgam}" /></div>
-        </div>
-        <div class="rf-row-3">
-          <div class="form-group"><label>35kV KH — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.tong" value="${R.dz.v35.kh.tong}" /></div>
-          <div class="form-group"><label>35kV KH — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.trenKhong" value="${R.dz.v35.kh.trenKhong}" /></div>
-          <div class="form-group"><label>35kV KH — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.capNgam" value="${R.dz.v35.kh.capNgam}" /></div>
-        </div>
-        <div class="rf-row-3">
-          <div class="form-group"><label>22kV ĐL — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.tong" value="${R.dz.v22.dl.tong}" /></div>
-          <div class="form-group"><label>22kV ĐL — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.trenKhong" value="${R.dz.v22.dl.trenKhong}" /></div>
-          <div class="form-group"><label>22kV ĐL — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.capNgam" value="${R.dz.v22.dl.capNgam}" /></div>
-        </div>
-        <div class="rf-row-3">
-          <div class="form-group"><label>22kV KH — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.tong" value="${R.dz.v22.kh.tong}" /></div>
-          <div class="form-group"><label>22kV KH — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.trenKhong" value="${R.dz.v22.kh.trenKhong}" /></div>
-          <div class="form-group"><label>22kV KH — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.capNgam" value="${R.dz.v22.kh.capNgam}" /></div>
+        <div class="rf-subtabs">
+          <button type="button" class="rf-subtab ${formTab === 'dz' ? 'active' : ''}" data-ft="dz">a. Đường dây (PMIS 02)</button>
+          <button type="button" class="rf-subtab ${formTab === 'tba' ? 'active' : ''}" data-ft="tba">b. TBA / MBA (PMIS 01)</button>
+          <button type="button" class="rf-subtab ${formTab === 'mc' ? 'active' : ''}" data-ft="mc">c. Máy cắt</button>
+          <button type="button" class="rf-subtab ${formTab === 'tb' ? 'active' : ''}" data-ft="tb">d. Tụ bù TA &amp; HA</button>
         </div>
 
-        <div class="rf-sec">b. Trạm Biến Áp &amp; MBA — PMIS 01</div>
-        <div class="rf-row-3">
-          <div class="form-group"><label>TBA Ngành điện</label><input type="number" class="input mono" data-num="tba.dl.tba" value="${R.tba.dl.tba}" /></div>
-          <div class="form-group"><label>MBA Ngành điện</label><input type="number" class="input mono" data-num="tba.dl.mba" value="${R.tba.dl.mba}" /></div>
-          <div class="form-group"><label>Công suất ĐL (kVA)</label><input type="number" class="input mono" data-num="tba.dl.kva" value="${R.tba.dl.kva}" /></div>
-        </div>
-        <div class="rf-row-3">
-          <div class="form-group"><label>TBA Khách hàng</label><input type="number" class="input mono" data-num="tba.kh.tba" value="${R.tba.kh.tba}" /></div>
-          <div class="form-group"><label>MBA Khách hàng</label><input type="number" class="input mono" data-num="tba.kh.mba" value="${R.tba.kh.mba}" /></div>
-          <div class="form-group"><label>Công suất KH (kVA)</label><input type="number" class="input mono" data-num="tba.kh.kva" value="${R.tba.kh.kva}" /></div>
-        </div>
-
-        <div class="rf-sec">c. Máy cắt (Recloser &amp; LBS)</div>
-        <div class="rf-row-3">
-          <div class="form-group"><label>Recloser 35kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.recloser.v35.dl" value="${R.mayCat.recloser.v35.dl}" /></div>
-          <div class="form-group"><label>Recloser 35kV (KH)</label><input type="number" class="input mono" data-num="mayCat.recloser.v35.kh" value="${R.mayCat.recloser.v35.kh}" /></div>
-          <div class="form-group"><label>LBS 35kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.lbs.v35.dl" value="${R.mayCat.lbs.v35.dl}" /></div>
-        </div>
-        <div class="rf-row-3">
-          <div class="form-group"><label>Recloser 22kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.recloser.v22.dl" value="${R.mayCat.recloser.v22.dl}" /></div>
-          <div class="form-group"><label>Recloser 22kV (KH)</label><input type="number" class="input mono" data-num="mayCat.recloser.v22.kh" value="${R.mayCat.recloser.v22.kh}" /></div>
-          <div class="form-group"><label>LBS 22kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.lbs.v22.dl" value="${R.mayCat.lbs.v22.dl}" /></div>
-        </div>
-
-        <div class="rf-sec">d. Tụ bù Trung áp &amp; Hạ áp</div>
-        <div class="rf-row-4">
-          <div class="form-group"><label>Tụ TA 35kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.bo" value="${R.tuBu.ta.v35.bo}" /></div>
-          <div class="form-group"><label>DL 35kV (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.kvar" value="${R.tuBu.ta.v35.kvar}" /></div>
-          <div class="form-group"><label>Tách 35kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.tachBo" value="${R.tuBu.ta.v35.tachBo}" /></div>
-          <div class="form-group"><label>Tách (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.tachKvar" value="${R.tuBu.ta.v35.tachKvar}" /></div>
-        </div>
-        <div class="rf-row-4">
-          <div class="form-group"><label>Tụ TA 22kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v22.bo" value="${R.tuBu.ta.v22.bo}" /></div>
-          <div class="form-group"><label>DL 22kV (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v22.kvar" value="${R.tuBu.ta.v22.kvar}" /></div>
-          <div class="form-group"><label>Tụ HA tổng (bộ)</label><input type="number" class="input mono" data-num="tuBu.ha.tongBo" value="${R.tuBu.ha.tongBo}" /></div>
-          <div class="form-group"><label>Tụ HA tổng (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ha.tongKvar" value="${R.tuBu.ha.tongKvar}" /></div>
-        </div>
-        <div class="rf-row-2">
-          <div class="form-group"><label>Tụ HA tách VH (bộ)</label><input type="number" class="input mono" data-num="tuBu.ha.tachBo" value="${R.tuBu.ha.tachBo}" /></div>
-          <div class="form-group"><label>Tụ HA tách VH (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ha.tachKvar" value="${R.tuBu.ha.tachKvar}" /></div>
-        </div>
-        <div class="form-group" style="margin-bottom:0">
-          <label>Ghi chú chi tiết Tụ TA tách khỏi vận hành</label>
-          <input class="input" data-path="tuBu.ta.ghiChuTach" value="${U.esc(R.tuBu.ta.ghiChuTach || '')}" />
-        </div>
+        ${formTab === 'dz' ? `
+          <div class="rf-sec" style="margin-top:4px">Đường dây 35 kV (km)</div>
+          <div class="rf-row-3">
+            <div class="form-group"><label>ĐL — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.tong" value="${R.dz.v35.dl.tong}" /></div>
+            <div class="form-group"><label>ĐL — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.trenKhong" value="${R.dz.v35.dl.trenKhong}" /></div>
+            <div class="form-group"><label>ĐL — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.capNgam" value="${R.dz.v35.dl.capNgam}" /></div>
+          </div>
+          <div class="rf-row-3">
+            <div class="form-group"><label>KH — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.tong" value="${R.dz.v35.kh.tong}" /></div>
+            <div class="form-group"><label>KH — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.trenKhong" value="${R.dz.v35.kh.trenKhong}" /></div>
+            <div class="form-group"><label>KH — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.capNgam" value="${R.dz.v35.kh.capNgam}" /></div>
+          </div>
+          <div class="rf-sec">Đường dây 22 kV (km)</div>
+          <div class="rf-row-3">
+            <div class="form-group"><label>ĐL — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.tong" value="${R.dz.v22.dl.tong}" /></div>
+            <div class="form-group"><label>ĐL — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.trenKhong" value="${R.dz.v22.dl.trenKhong}" /></div>
+            <div class="form-group"><label>ĐL — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.capNgam" value="${R.dz.v22.dl.capNgam}" /></div>
+          </div>
+          <div class="rf-row-3">
+            <div class="form-group"><label>KH — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.tong" value="${R.dz.v22.kh.tong}" /></div>
+            <div class="form-group"><label>KH — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.trenKhong" value="${R.dz.v22.kh.trenKhong}" /></div>
+            <div class="form-group"><label>KH — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.capNgam" value="${R.dz.v22.kh.capNgam}" /></div>
+          </div>
+        ` : formTab === 'tba' ? `
+          <div class="rf-sec" style="margin-top:4px">Tài sản Ngành điện (ĐL)</div>
+          <div class="rf-row-3">
+            <div class="form-group"><label>Số TBA ĐL</label><input type="number" class="input mono" data-num="tba.dl.tba" value="${R.tba.dl.tba}" /></div>
+            <div class="form-group"><label>Số MBA ĐL</label><input type="number" class="input mono" data-num="tba.dl.mba" value="${R.tba.dl.mba}" /></div>
+            <div class="form-group"><label>Công suất ĐL (kVA)</label><input type="number" class="input mono" data-num="tba.dl.kva" value="${R.tba.dl.kva}" /></div>
+          </div>
+          <div class="rf-sec">Tài sản Khách hàng (KH)</div>
+          <div class="rf-row-3">
+            <div class="form-group"><label>Số TBA KH</label><input type="number" class="input mono" data-num="tba.kh.tba" value="${R.tba.kh.tba}" /></div>
+            <div class="form-group"><label>Số MBA KH</label><input type="number" class="input mono" data-num="tba.kh.mba" value="${R.tba.kh.mba}" /></div>
+            <div class="form-group"><label>Công suất KH (kVA)</label><input type="number" class="input mono" data-num="tba.kh.kva" value="${R.tba.kh.kva}" /></div>
+          </div>
+        ` : formTab === 'mc' ? `
+          <div class="rf-sec" style="margin-top:4px">Cấp điện áp 35 kV</div>
+          <div class="rf-row-3">
+            <div class="form-group"><label>Recloser 35kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.recloser.v35.dl" value="${R.mayCat.recloser.v35.dl}" /></div>
+            <div class="form-group"><label>Recloser 35kV (KH)</label><input type="number" class="input mono" data-num="mayCat.recloser.v35.kh" value="${R.mayCat.recloser.v35.kh}" /></div>
+            <div class="form-group"><label>LBS 35kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.lbs.v35.dl" value="${R.mayCat.lbs.v35.dl}" /></div>
+          </div>
+          <div class="rf-sec">Cấp điện áp 22 kV</div>
+          <div class="rf-row-3">
+            <div class="form-group"><label>Recloser 22kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.recloser.v22.dl" value="${R.mayCat.recloser.v22.dl}" /></div>
+            <div class="form-group"><label>Recloser 22kV (KH)</label><input type="number" class="input mono" data-num="mayCat.recloser.v22.kh" value="${R.mayCat.recloser.v22.kh}" /></div>
+            <div class="form-group"><label>LBS 22kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.lbs.v22.dl" value="${R.mayCat.lbs.v22.dl}" /></div>
+          </div>
+        ` : `
+          <div class="rf-sec" style="margin-top:4px">Tụ bù Trung áp</div>
+          <div class="rf-row-4">
+            <div class="form-group"><label>35kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.bo" value="${R.tuBu.ta.v35.bo}" /></div>
+            <div class="form-group"><label>35kV (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.kvar" value="${R.tuBu.ta.v35.kvar}" /></div>
+            <div class="form-group"><label>Tách 35kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.tachBo" value="${R.tuBu.ta.v35.tachBo}" /></div>
+            <div class="form-group"><label>Tách (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.tachKvar" value="${R.tuBu.ta.v35.tachKvar}" /></div>
+          </div>
+          <div class="rf-row-2">
+            <div class="form-group"><label>Tụ TA 22kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v22.bo" value="${R.tuBu.ta.v22.bo}" /></div>
+            <div class="form-group"><label>Tụ TA 22kV (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v22.kvar" value="${R.tuBu.ta.v22.kvar}" /></div>
+          </div>
+          <div class="form-group">
+            <label>Ghi chú chi tiết Tụ TA tách khỏi vận hành</label>
+            <input class="input" data-path="tuBu.ta.ghiChuTach" value="${U.esc(R.tuBu.ta.ghiChuTach || '')}" />
+          </div>
+          <div class="rf-sec">Tụ bù Hạ áp</div>
+          <div class="rf-row-4">
+            <div class="form-group"><label>Tổng (bộ)</label><input type="number" class="input mono" data-num="tuBu.ha.tongBo" value="${R.tuBu.ha.tongBo}" /></div>
+            <div class="form-group"><label>Tổng (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ha.tongKvar" value="${R.tuBu.ha.tongKvar}" /></div>
+            <div class="form-group"><label>Tách VH (bộ)</label><input type="number" class="input mono" data-num="tuBu.ha.tachBo" value="${R.tuBu.ha.tachBo}" /></div>
+            <div class="form-group"><label>Tách VH (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ha.tachKvar" value="${R.tuBu.ha.tachKvar}" /></div>
+          </div>
+        `}
       `;
+
+      wrap.querySelectorAll('.rf-subtab').forEach((b) => {
+        b.addEventListener('click', () => { formTab = b.getAttribute('data-ft'); drawForm(); });
+      });
 
       const setByPath = (obj, path, val) => {
         const parts = path.split('.');
@@ -5812,11 +6114,11 @@ window.QLKTAuth = (function () {
       const approved = users.filter((u) => u.status === 'approved');
       const rejected = users.filter((u) => u.status === 'rejected' || u.status === 'locked');
 
-      // Sync sidebar pending badge live
+      // Sync top-nav pending badge live
       const navBadge = document.getElementById('navAdminBadge');
       if (navBadge) {
         navBadge.textContent = pending.length;
-        navBadge.className = 'nav-badge ' + (pending.length > 0 ? 'badge-danger' : '');
+        navBadge.className = 't-cnt ' + (pending.length > 0 ? 'badge-danger' : '');
       }
 
       const cloudBanner = useCloudMode()
@@ -6353,8 +6655,8 @@ window.QLKT = (function () {
     const statusEl = document.getElementById('syncStatusText');
     const timeEl = document.getElementById('syncTimeText');
     const linkEl = document.getElementById('sourceSheetLink');
-    if (statusEl) statusEl.textContent = appData.meta.syncedLive ? 'Đã đồng bộ trực tuyến' : 'Dữ liệu đồng bộ sẵn';
-    if (timeEl) timeEl.textContent = 'Cập nhật: ' + (appData.meta.generatedAt || '--');
+    if (statusEl) statusEl.textContent = appData.meta.syncedLive ? 'Đã đồng bộ trực tuyến' : 'Dữ liệu sẵn sàng';
+    if (timeEl) timeEl.textContent = appData.meta.generatedAt || '--';
     if (linkEl && appData.meta.sourceUrl) linkEl.href = appData.meta.sourceUrl;
   }
 
@@ -6378,14 +6680,11 @@ window.QLKT = (function () {
     if (btnSync) btnSync.classList.toggle('hidden', !canSync);
     if (btnSet) btnSet.classList.toggle('hidden', !canSync);
 
-    const adminGroup = document.getElementById('navAdminGroup');
-    if (adminGroup) adminGroup.classList.toggle('hidden', !window.QLKTAuth.hasPerm('manageUsers'));
-
     const adminBadge = document.getElementById('navAdminBadge');
     const pending = window.QLKTAuth.getPendingCount();
     if (adminBadge) {
       adminBadge.textContent = pending;
-      adminBadge.className = 'nav-badge ' + (pending > 0 ? 'badge-danger' : '');
+      adminBadge.className = 't-cnt ' + (pending > 0 ? 'badge-danger' : '');
     }
   }
 
@@ -6454,7 +6753,7 @@ window.QLKT = (function () {
       window.QLKTUtils.showToast(err.message || 'Lỗi đồng bộ Google Sheets', 'error');
     } finally {
       btn.disabled = false;
-      btn.textContent = '↻ Đồng bộ Google Sheet';
+      btn.textContent = '↻ Đồng bộ';
       setTimeout(() => wrap.classList.add('hidden'), 600);
     }
   }
@@ -6600,9 +6899,8 @@ window.QLKT = (function () {
     if (currentView === 'dashboard') window.QLKTDashboard.render(document.getElementById('mainContent'), appData);
   }
 
-  function toggleSidebar(open) {
-    document.getElementById('sidebar').classList.toggle('open', open);
-    document.getElementById('sidebarBackdrop').classList.toggle('open', open);
+  function toggleSidebar() {
+    // Horizontal top navigation layout does not use a drawer sidebar
   }
 
   let appInitialized = false;

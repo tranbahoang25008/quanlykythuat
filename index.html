@@ -1605,29 +1605,76 @@ window.QLKTSync = (function () {
       data.mba = smartMerge(list, data.mba, (x) => x.maTBA || x.tenTBA);
     }
 
-    // 2. Recloser
+    // 2. Recloser (Header-aware parsing so inserting/reordering columns never shifts fields!)
     if (tables['Recloser']) {
       const rows = parseTableRows(tables['Recloser']);
+      const hdrRow = rows[1];
+      const findCol = (keywords, fallbackIdx) => {
+        if (!hdrRow || !hdrRow.c) return fallbackIdx;
+        for (let ci = 0; ci < Math.min(hdrRow.c.length, 27); ci++) {
+          const h = cellStr(hdrRow, ci).toLowerCase();
+          if (h && keywords.some((kw) => h.includes(kw))) return ci;
+        }
+        return fallbackIdx;
+      };
+      // Detect whether col 7 is the newly inserted "Tình trạng vận hành" column
+      const hasInsertedStatus = hdrRow && cellStr(hdrRow, 7).toLowerCase().includes('tình trạng');
+      const shift = hasInsertedStatus ? 1 : 0;
+
+      const idxTenCu = findCol(['tên cũ'], 0);
+      const idxDvql = findCol(['đvql'], 1);
+      const idxTruc = findCol(['trục/nhánh'], 2);
+      const idxTaiSan = findCol(['tài sản'], 3);
+      const idxLoai = findCol(['loại thiết bị'], 4);
+      const idxLo = findCol(['lộ cấp điện'], 5);
+      const idxCap = findCol(['cấp điện áp'], 6);
+      const idxStatusMain = hasInsertedStatus ? 7 : -1;
+      const idxTenMoi = findCol(['tên thiết bị mới'], 7 + shift);
+      const idxTen2025 = findCol(['2025'], 8 + shift);
+      const idxTen2026 = findCol(['2026'], 9 + shift);
+      const idxViTri = findCol(['vị trí lắp đặt'], 10 + shift);
+      const idxNgayTN = 11 + shift; // GViz may blank date-column headers, so use exact shifted index
+      const idxHangSX = findCol(['hãng sản xuất'], 12 + shift);
+      const idxSerial = findCol(['serial'], 13 + shift);
+      const idxTuDK = findCol(['tủ đk'], 14 + shift);
+      const idxNgayVH = 15 + shift;
+      const idxNamSX = 16 + shift;
+      const idxKeHoach = 17 + shift;
+      const idxCQ = findCol(['cáp quang'], 18 + shift);
+      const idx4G = findCol(['4g'], 19 + shift);
+      const idxNguonTU = 20 + shift;
+      const idxDiemCQ = findCol(['điểm kết nối'], 21 + shift);
+      const idxPTKN = findCol(['phương thức'], 22 + shift);
+      const idxDuAn = findCol(['dự án'], 23 + shift);
+      const idxGhiChu = 24 + shift;
+      const idxStatusNote = 25 + shift;
+
       const list = [];
       for (let i = 2; i < rows.length; i++) {
         const r = rows[i];
-        const loaiTB = cellStr(r, 4);
-        const loCapDien = cellStr(r, 5);
+        const loaiTB = cellStr(r, idxLoai);
+        const loCapDien = cellStr(r, idxLo);
         if (!loaiTB && !loCapDien) continue;
-        const ten2026 = cellStr(r, 9), ten2025 = cellStr(r, 8), tenMoi = cellStr(r, 7), tenCu = cellStr(r, 0);
+        const ten2026 = cellStr(r, idxTen2026), ten2025 = cellStr(r, idxTen2025),
+          tenMoi = cellStr(r, idxTenMoi), tenCu = cellStr(r, idxTenCu);
+        const stMain = idxStatusMain >= 0 ? cellStr(r, idxStatusMain) : '';
+        const stNote = cellStr(r, idxStatusNote);
+        const tinhTrangVH = (stNote && stNote !== '2024.0' && stNote.toLowerCase().includes('hỏng'))
+          ? stNote
+          : (stMain || (stNote && stNote !== '2024.0' ? stNote : ''));
         list.push({
-          tenCu, dvql: cellStr(r, 1), trucNhanh: cellStr(r, 2), taiSan: cellStr(r, 3),
-          loaiTB, loCapDien, capDienAp: cellStr(r, 6), tenMoi, ten2025, ten2026,
+          tenCu, dvql: cellStr(r, idxDvql), trucNhanh: cellStr(r, idxTruc), taiSan: cellStr(r, idxTaiSan),
+          loaiTB, loCapDien, capDienAp: cellStr(r, idxCap), tenMoi, ten2025, ten2026,
           tenHienThi: ten2026 || ten2025 || tenMoi || tenCu,
-          viTri: cellStr(r, 10), ngayTN: cellStr(r, 11), hangSX: cellStr(r, 12),
-          serial: cellStr(r, 13), tuDK: cellStr(r, 14), ngayVH: cellStr(r, 15),
-          namSX: cellStr(r, 16), keHoachTN: cellStr(r, 17), capQuang: cellStr(r, 18),
-          ketNoi4G: cellStr(r, 19), nguonTU: cellStr(r, 20), diemKetNoiCQ: cellStr(r, 21),
-          phuongThucKN: cellStr(r, 22), duAn: cellStr(r, 23), ghiChu: cellStr(r, 24),
-          tinhTrangVH: cellStr(r, 25),
+          viTri: cellStr(r, idxViTri), ngayTN: cellStr(r, idxNgayTN), hangSX: cellStr(r, idxHangSX),
+          serial: cellStr(r, idxSerial), tuDK: cellStr(r, idxTuDK), ngayVH: cellStr(r, idxNgayVH),
+          namSX: cellStr(r, idxNamSX), keHoachTN: cellStr(r, idxKeHoach), capQuang: cellStr(r, idxCQ),
+          ketNoi4G: cellStr(r, idx4G), nguonTU: cellStr(r, idxNguonTU), diemKetNoiCQ: cellStr(r, idxDiemCQ),
+          phuongThucKN: cellStr(r, idxPTKN), duAn: cellStr(r, idxDuAn), ghiChu: cellStr(r, idxGhiChu),
+          tinhTrangVH,
         });
       }
-      data.recloser = smartMerge(list, data.recloser, (x) => x.serial || x.tenHienThi);
+      data.recloser = smartMerge(list, data.recloser, (x) => x.serial || x.ten2026 || x.tenHienThi);
     }
 
     // 3. Thiết bị đóng cắt
@@ -2621,8 +2668,9 @@ window.QLKTModules = (function () {
 
   function renderRecloser(container, data, opts = {}) {
     const U = window.QLKTUtils;
-    const state = { q: '', lo: '', loai: '', ts: '', hang: '', status: opts.statusFilter || '' };
+    const state = { q: '', lo: '', cap: '', loai: '', ts: '', hang: '', status: opts.statusFilter || '' };
     const los = U.uniqSorted(data.recloser, 'loCapDien');
+    const caps = U.uniqSorted(data.recloser, 'capDienAp');
     const loais = U.uniqSorted(data.recloser, 'loaiTB');
     const hangs = U.uniqSorted(data.recloser, 'hangSX');
 
@@ -2630,15 +2678,16 @@ window.QLKTModules = (function () {
       <div class="kpi-grid" id="rclKpi"></div>
       <div class="panel">
         <div class="toolbar">
-          <input class="input search-input" id="rclSearch" placeholder="Tìm tên thiết bị, vị trí, serial, dự án..." />
-          <select class="select" id="rclLo">${buildSelectOpts(los, 'Tất cả Lộ')}</select>
-          <select class="select" id="rclLoai">${buildSelectOpts(loais, 'Loại TB')}</select>
+          <input class="input search-input" id="rclSearch" placeholder="Tìm tên thiết bị 2026, lộ, hãng SX, tình trạng..." />
+          <select class="select" id="rclLoai">${buildSelectOpts(loais, 'Loại thiết bị')}</select>
+          <select class="select" id="rclLo">${buildSelectOpts(los, 'Tất cả Lộ cấp điện')}</select>
+          <select class="select" id="rclCap">${buildSelectOpts(caps, 'Cấp điện áp')}</select>
           <select class="select" id="rclTs">
             <option value="">Tài sản (ĐL/KH)</option>
             <option value="ĐL">ĐL (Điện lực)</option>
             <option value="KH">KH (Khách hàng)</option>
           </select>
-          <select class="select" id="rclHang">${buildSelectOpts(hangs, 'Hãng SX')}</select>
+          <select class="select" id="rclHang">${buildSelectOpts(hangs, 'Hãng sản xuất')}</select>
           <select class="select" id="rclStatus">
             <option value="">Tất cả trạng thái</option>
             <option value="alert" ${state.status === 'alert' ? 'selected' : ''}>🚨 Hư hỏng / Quá hạn TN</option>
@@ -2652,15 +2701,14 @@ window.QLKTModules = (function () {
           <table class="data-table">
             <thead>
               <tr>
-                <th>Tên thiết bị (2026 / 2025)</th>
-                <th>Loại / TS</th>
-                <th>Lộ & Cấp ĐA</th>
-                <th>Vị trí lắp đặt</th>
-                <th>Hãng SX & Serial</th>
-                <th>TN gần nhất</th>
-                <th>Kế hoạch TN</th>
-                <th>Kết nối</th>
-                <th>Tình trạng VH</th>
+                <th>Loại thiết bị</th>
+                <th>Lộ cấp điện</th>
+                <th class="text-center">Cấp điện áp</th>
+                <th>Tình trạng vận hành</th>
+                <th>Tên thiết bị mới 2026</th>
+                <th>Hãng sản xuất</th>
+                <th>Ngày vận hành</th>
+                <th>Thời gian thí nghiệm gần nhất</th>
               </tr>
             </thead>
             <tbody id="rclTbody"></tbody>
@@ -2674,6 +2722,7 @@ window.QLKTModules = (function () {
       const qn = U.norm(state.q);
       filtered = data.recloser.filter((r) => {
         if (state.lo && r.loCapDien !== state.lo) return false;
+        if (state.cap && r.capDienAp !== state.cap) return false;
         if (state.loai && r.loaiTB !== state.loai) return false;
         if (state.ts && r.taiSan !== state.ts) return false;
         if (state.hang && r.hangSX !== state.hang) return false;
@@ -2685,7 +2734,7 @@ window.QLKTModules = (function () {
         if (state.status === 'cq' && (r.capQuang || '').toUpperCase() !== 'X') return false;
         if (state.status === '4g' && (r.ketNoi4G || '').toUpperCase() !== 'X') return false;
         if (qn) {
-          const hay = U.norm([r.tenHienThi, r.tenCu, r.tenMoi, r.ten2025, r.ten2026, r.viTri, r.serial, r.tuDK, r.hangSX, r.duAn].join(' '));
+          const hay = U.norm([r.ten2026, r.tenHienThi, r.tenCu, r.tenMoi, r.ten2025, r.viTri, r.serial, r.tuDK, r.hangSX, r.tinhTrangVH, r.loCapDien].join(' '));
           if (!hay.includes(qn)) return false;
         }
         return true;
@@ -2704,28 +2753,21 @@ window.QLKTModules = (function () {
 
       const tbody = container.querySelector('#rclTbody');
       tbody.innerHTML = filtered.length === 0
-        ? `<tr><td colspan="9" class="empty-hint">Không có thiết bị phù hợp.</td></tr>`
+        ? `<tr><td colspan="8" class="empty-hint">Không có thiết bị phù hợp.</td></tr>`
         : filtered.map((r, idx) => {
-            const due = U.getDueStatus(r.keHoachTN, 90);
             const isFault = (r.tinhTrangVH || '').toLowerCase().includes('hỏng');
-            const connBadges = [];
-            if ((r.capQuang || '').toUpperCase() === 'X') connBadges.push('<span class="badge badge-success">Cáp quang</span>');
-            if ((r.ketNoi4G || '').toUpperCase() === 'X') connBadges.push('<span class="badge badge-info">4G</span>');
-            if (!connBadges.length && r.phuongThucKN) connBadges.push(`<span class="badge badge-neutral">${U.esc(r.phuongThucKN)}</span>`);
+            const ttText = r.tinhTrangVH && r.tinhTrangVH !== '2024.0' ? r.tinhTrangVH : 'Vận hành bình thường';
+            const ttBadge = isFault ? 'badge-danger' : (r.tinhTrangVH && r.tinhTrangVH !== '2024.0' ? 'badge-warn' : 'badge-success');
             return `
-              <tr class="clickable ${isFault ? 'row-danger' : due.code === 'overdue' ? 'row-warn' : ''}" data-idx="${idx}">
-                <td>
-                  <div class="fw-600">${U.esc(r.tenHienThi)}</div>
-                  ${r.tenCu ? `<div class="text-muted" style="font-size:11.5px">Cũ: ${U.esc(r.tenCu)}</div>` : ''}
-                </td>
-                <td><span class="badge ${r.loaiTB === 'LBS' ? 'badge-purple' : 'badge-info'}">${U.esc(r.loaiTB)}</span> <span class="badge badge-neutral">${U.esc(r.taiSan)}</span></td>
-                <td class="mono">${U.esc(r.loCapDien)}<div class="text-muted" style="font-size:11.5px">${U.esc(r.capDienAp)} kV · ${U.esc(r.trucNhanh)}</div></td>
-                <td>${U.esc(r.viTri)}</td>
-                <td>${U.esc(r.hangSX || '—')}<div class="mono text-muted" style="font-size:11.5px">${U.esc(r.serial || '')}</div></td>
+              <tr class="clickable ${isFault ? 'row-danger' : ''}" data-idx="${idx}">
+                <td><span class="badge ${r.loaiTB === 'LBS' ? 'badge-purple' : 'badge-info'}">${U.esc(r.loaiTB || '—')}</span></td>
+                <td class="mono fw-600">${U.esc(r.loCapDien || '—')}</td>
+                <td class="text-center"><span class="badge badge-neutral mono">${U.esc(r.capDienAp ? r.capDienAp + ' kV' : '—')}</span></td>
+                <td><span class="badge ${ttBadge}">${U.esc(ttText)}</span></td>
+                <td class="fw-600">${U.esc(r.ten2026 || '—')}${!r.ten2026 && r.tenHienThi ? `<div class="text-muted" style="font-size:11.5px">(${U.esc(r.tenHienThi)})</div>` : ''}</td>
+                <td>${U.esc(r.hangSX || '—')}</td>
+                <td class="mono">${U.esc(r.ngayVH || '—')}</td>
                 <td class="mono">${U.esc(r.ngayTN || '—')}</td>
-                <td><span class="badge ${due.badge}">${U.esc(r.keHoachTN ? due.label : 'Chưa có')}</span></td>
-                <td>${connBadges.join(' ')}</td>
-                <td>${isFault ? `<span class="badge badge-danger">${U.esc(r.tinhTrangVH)}</span>` : U.esc(r.tinhTrangVH || 'Bình thường')}</td>
               </tr>`;
           }).join('');
 
@@ -2736,18 +2778,21 @@ window.QLKTModules = (function () {
 
     container.querySelector('#rclSearch').addEventListener('input', (e) => { state.q = e.target.value; refresh(); });
     container.querySelector('#rclLo').addEventListener('change', (e) => { state.lo = e.target.value; refresh(); });
+    container.querySelector('#rclCap').addEventListener('change', (e) => { state.cap = e.target.value; refresh(); });
     container.querySelector('#rclLoai').addEventListener('change', (e) => { state.loai = e.target.value; refresh(); });
     container.querySelector('#rclTs').addEventListener('change', (e) => { state.ts = e.target.value; refresh(); });
     container.querySelector('#rclHang').addEventListener('change', (e) => { state.hang = e.target.value; refresh(); });
     container.querySelector('#rclStatus').addEventListener('change', (e) => { state.status = e.target.value; refresh(); });
     container.querySelector('#rclExport').addEventListener('click', () => {
       U.exportCSV('QLKT_Recloser_LBS.csv', [
-        { label: 'Tên hiển thị', key: 'tenHienThi' }, { label: 'Tên cũ', key: 'tenCu' },
-        { label: 'Loại TB', key: 'loaiTB' }, { label: 'Tài sản', key: 'taiSan' },
-        { label: 'Lộ cấp điện', key: 'loCapDien' }, { label: 'Cấp ĐA', key: 'capDienAp' },
-        { label: 'Vị trí', key: 'viTri' }, { label: 'Hãng SX', key: 'hangSX' },
-        { label: 'Serial', key: 'serial' }, { label: 'Ngày TN', key: 'ngayTN' },
-        { label: 'Kế hoạch TN', key: 'keHoachTN' }, { label: 'Tình trạng VH', key: 'tinhTrangVH' },
+        { label: 'Loại thiết bị', key: 'loaiTB' },
+        { label: 'Lộ cấp điện', key: 'loCapDien' },
+        { label: 'Cấp điện áp', key: 'capDienAp' },
+        { label: 'Tình trạng vận hành', key: 'tinhTrangVH' },
+        { label: 'Tên thiết bị mới 2026', key: 'ten2026' },
+        { label: 'Hãng sản xuất', key: 'hangSX' },
+        { label: 'Ngày vận hành', key: 'ngayVH' },
+        { label: 'Thời gian thí nghiệm gần nhất', key: 'ngayTN' },
       ], filtered);
       U.showToast(`Đã xuất ${filtered.length} Recloser/LBS ra CSV.`, 'success');
     });

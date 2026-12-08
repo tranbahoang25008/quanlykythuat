@@ -1023,14 +1023,9 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
           <span class="nav-label">Recloser & LBS</span>
           <span class="nav-badge" id="navRecloserCount">0</span>
         </button>
-        <button class="nav-item" data-view="switchgear">
-          <span class="nav-icon" style="--nav-icon-color:#6366f1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v5"/><path d="M9.2 7h5.6"/><circle cx="12" cy="16.5" r="1.6" fill="currentColor"/><path d="M12 18.1V22"/><path d="M12.9 15.1L17.4 8.2"/><path d="M5 12h3.5"/></svg></span>
-          <span class="nav-label">Thiết bị Đóng cắt</span>
-          <span class="nav-badge" id="navSwitchgearCount">0</span>
-        </button>
         <button class="nav-item" data-view="lines">
           <span class="nav-icon" style="--nav-icon-color:#d97706"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L7 22M12 2l5 20"/><path d="M3 7.5h18M5 12.5h14"/><path d="M3 7.5v2M21 7.5v2M5 12.5v2M19 12.5v2"/><path d="M8.5 16.5l7-4M15.5 16.5l-7-4"/><path d="M5 22h14"/></svg></span>
-          <span class="nav-label">Đường dây, Cáp & Ti/Tu</span>
+          <span class="nav-label">Đường dây & Cáp ngầm</span>
           <span class="nav-badge" id="navLinesCount">0</span>
         </button>
         <button class="nav-item" data-view="capacitors">
@@ -1085,7 +1080,7 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
         <div class="topbar-right">
           <div class="global-search-box" onclick="QLKT.openGlobalSearch()">
             <span class="search-icon">🔍</span>
-            <span class="search-placeholder">Tìm nhanh TBA, Recloser, Đóng cắt, Cáp ngầm...</span>
+            <span class="search-placeholder">Tìm nhanh TBA, Recloser, Cáp ngầm...</span>
             <kbd>Ctrl K</kbd>
           </div>
 
@@ -1132,7 +1127,7 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
     <div class="modal-card search-modal-card">
       <div class="search-modal-head">
         <span>🔍</span>
-        <input id="globalSearchInput" type="text" placeholder="Nhập tên TBA, mã CMIS, serial Recloser, cầu dao, mã cáp..." autocomplete="off" />
+        <input id="globalSearchInput" type="text" placeholder="Nhập tên TBA, mã CMIS, serial Recloser, mã cáp..." autocomplete="off" />
         <button class="icon-btn" onclick="QLKT.closeGlobalSearch()">✕</button>
       </div>
       <div id="globalSearchResults" class="search-modal-results">
@@ -1456,11 +1451,8 @@ window.QLKTSync = (function () {
   const SHEETS_TO_SYNC = [
     'MBA-2025',
     'Recloser',
-    'Thiết bị đóng cắt',
     'ĐZ',
     'Cáp ngầm',
-    'Ti',
-    'Tu',
     'Tụ Bù TA',
     'Tụ bù KH',
     'Tụ Bù HA',
@@ -1995,7 +1987,6 @@ window.QLKTDashboard = (function () {
     const totalCapCount = data.tuBuTA.length + data.tuBuKH.length + data.tuBuHA.length;
     const tuHaOk = data.tuBuHA.filter((t) => (t.danhGiaTT || '').toLowerCase().includes('vận hành tốt')).length;
 
-    const sgDL = data.switchgear.filter((x) => x.taiSan === 'ĐL').length;
     const rclCQ = data.recloser.filter((x) => (x.capQuang || '').toUpperCase() === 'X').length;
     const rcl4G = data.recloser.filter((x) => (x.ketNoi4G || '').toUpperCase() === 'X').length;
 
@@ -2020,16 +2011,8 @@ window.QLKTDashboard = (function () {
           </div>
         </div>
 
-        <div class="kpi-card" style="--kpi-accent:#6366f1" onclick="QLKT.navigate('switchgear')">
-          <div class="kpi-top"><span class="kpi-label">Thiết bị Đóng cắt</span><span class="kpi-icon">${U.icon('switchgear')}</span></div>
-          <div class="kpi-value">${U.fmtNum(data.switchgear.length)}</div>
-          <div class="kpi-sub">
-            <span class="badge badge-purple">${sgDL} TS Điện lực · ${data.switchgear.length - sgDL} KH</span>
-          </div>
-        </div>
-
         <div class="kpi-card" style="--kpi-accent:#d97706" onclick="QLKT.navigate('lines')">
-          <div class="kpi-top"><span class="kpi-label">Đường dây & Cáp</span><span class="kpi-icon">${U.icon('lines')}</span></div>
+          <div class="kpi-top"><span class="kpi-label">Đường dây & Cáp ngầm</span><span class="kpi-icon">${U.icon('lines')}</span></div>
           <div class="kpi-value">${U.fmtNum(totalDzKm, 1)} <span style="font-size:13px;font-weight:600">km TT</span></div>
           <div class="kpi-sub">
             <span>${U.fmtNum(haTheKm, 1)} km HT</span>
@@ -2895,14 +2878,13 @@ window.QLKTModules = (function () {
      ======================================================= */
   function renderLines(container, data, opts = {}) {
     const U = window.QLKTUtils;
-    let tab = opts.subtab || 'dz';
+    let tab = opts.subtab === 'capNgam' ? 'capNgam' : 'dz';
 
     function draw() {
       container.innerHTML = `
         <div class="subtabs">
-          <button class="subtab-btn ${tab === 'dz' ? 'active' : ''}" data-t="dz">🗼 Đường dây & Tổn thất <span class="pill-count">${data.dz.feeders.length}</span></button>
-          <button class="subtab-btn ${tab === 'capNgam' ? 'active' : ''}" data-t="capNgam">➰ Cáp ngầm Trung áp <span class="pill-count">${data.capNgam.length}</span></button>
-          <button class="subtab-btn ${tab === 'titu' ? 'active' : ''}" data-t="titu">📏 Ti / Tu (Đo lường) <span class="pill-count">${data.titu.length}</span></button>
+          <button class="subtab-btn ${tab === 'dz' ? 'active' : ''}" data-t="dz">Đường dây & Tổn thất <span class="pill-count">${data.dz.feeders.length}</span></button>
+          <button class="subtab-btn ${tab === 'capNgam' ? 'active' : ''}" data-t="capNgam">Cáp ngầm Trung áp <span class="pill-count">${data.capNgam.length}</span></button>
         </div>
         <div id="linesBody"></div>
       `;
@@ -2912,8 +2894,7 @@ window.QLKTModules = (function () {
 
       const body = container.querySelector('#linesBody');
       if (tab === 'dz') renderDzSub(body, data);
-      else if (tab === 'capNgam') renderCapNgamSub(body, data);
-      else renderTiTuSub(body, data);
+      else renderCapNgamSub(body, data);
     }
 
     draw();
@@ -3827,7 +3808,7 @@ window.QLKTAuth = (function () {
 
   const PERM_LABELS = [
     ['viewDashboard', 'Tổng quan & Cảnh báo'],
-    ['viewDevices', 'TBA, Recloser, Đóng cắt, ĐZ, Tụ bù'],
+    ['viewDevices', 'TBA, Recloser, ĐZ & Cáp, Tụ bù'],
     ['exportExcel', 'Xuất Excel / CSV'],
     ['syncSheet', 'Đồng bộ Google Sheets'],
     ['manageUsers', 'Quản trị & Duyệt tài khoản'],
@@ -4210,7 +4191,7 @@ window.QLKTAuth = (function () {
   function canAccessView(view) {
     if (!currentUser) return false;
     if (view === 'admin') return hasPerm('manageUsers');
-    if (['mba', 'recloser', 'switchgear', 'lines', 'capacitors'].includes(view)) return hasPerm('viewDevices');
+    if (['mba', 'recloser', 'lines', 'capacitors'].includes(view)) return hasPerm('viewDevices');
     return hasPerm('viewDashboard');
   }
 
@@ -4785,9 +4766,8 @@ window.QLKT = (function () {
   const VIEW_META = {
     dashboard: ['Tổng quan Quản lý Kỹ thuật', 'Đội Quản lý Điện lực khu vực Bình Lục — Theo dõi trực tuyến'],
     mba: ['Quản lý Trạm Biến Áp & MBA', 'Theo dõi thông số kỹ thuật, hạn kiểm định & hồ sơ chi tiết từng TBA'],
-    recloser: ['Quản lý Recloser & LBS', 'Theo dõi danh pháp 2025/2026, lịch thí nghiệm & kết nối SCADA'],
-    switchgear: ['Thiết bị Đóng cắt Trung áp', 'Danh mục DCL, DCLPT, Recloser, LBS trên toàn lưới điện'],
-    lines: ['Đường dây, Cáp ngầm & Ti/Tu', 'Chiều dài lưới, tổn thất điện năng (Nemo/CMIS) và lịch thí nghiệm cáp'],
+    recloser: ['Quản lý Recloser & LBS', 'Theo dõi danh pháp 2026, lịch thí nghiệm & tình trạng vận hành'],
+    lines: ['Đường dây & Cáp ngầm', 'Chiều dài lưới, tổn thất điện năng (Nemo/CMIS) và lịch thí nghiệm cáp ngầm'],
     capacitors: ['Hệ thống Tụ bù Trung/Hạ áp & KH', 'Theo dõi dung lượng, tình trạng vận hành, hư hỏng và thu hồi'],
     admin: ['Quản trị Tài khoản & Phân quyền', 'Duyệt đăng ký 1 chạm và phân quyền truy cập theo từng phân hệ'],
   };
@@ -4828,7 +4808,6 @@ window.QLKT = (function () {
     set('navAlertCount', stats.totalCritical);
     set('navMbaCount', appData.mba.length);
     set('navRecloserCount', appData.recloser.length);
-    set('navSwitchgearCount', appData.switchgear.length);
     set('navLinesCount', appData.dz.feeders.length + appData.capNgam.length);
     set('navCapCount', appData.tuBuTA.length + appData.tuBuKH.length + appData.tuBuHA.length);
 
@@ -4898,7 +4877,6 @@ window.QLKT = (function () {
       case 'dashboard': window.QLKTDashboard.render(main, appData); break;
       case 'mba': window.QLKTModules.renderMba(main, appData, opts); break;
       case 'recloser': window.QLKTModules.renderRecloser(main, appData, opts); break;
-      case 'switchgear': window.QLKTModules.renderSwitchgear(main, appData, opts); break;
       case 'lines': window.QLKTModules.renderLines(main, appData, opts); break;
       case 'capacitors': window.QLKTModules.renderCapacitors(main, appData, opts); break;
       case 'admin': window.QLKTAuth.renderAdminView(main); break;
@@ -4998,15 +4976,6 @@ window.QLKT = (function () {
         pushHit('Recloser/LBS', 'badge-purple', r.tenHienThi, `${r.loCapDien} · ${r.viTri} · ${r.hangSX}`, () => {
           closeGlobalSearch();
           window.QLKTModules.openRecloserDrawer(r);
-        });
-      }
-    });
-
-    appData.switchgear.forEach((s) => {
-      if (U.norm([s.tenDoiTuong, s.loaiTB, s.viTriCot, s.diaChi].join(' ')).includes(qn)) {
-        pushHit('Đóng cắt', 'badge-neutral', s.tenDoiTuong, `${s.loaiTB} · Lộ ${s.loCapDien} · ${s.diaChi}`, () => {
-          closeGlobalSearch();
-          navigate('switchgear');
         });
       }
     });

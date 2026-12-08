@@ -1,6 +1,6 @@
 {
   "name": "dlbl-quanlykythuat",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Hệ thống Quản lý Kỹ thuật Lưới điện Online - Đội Quản lý Điện lực khu vực Bình Lục"
+  "description": "Hệ thống Quản lý Kỹ thuật Lưới điện Online - Đội Quản lý Điện lực khu vực Bình Lục (Phân quyền & Duyệt tài khoản)"
 }

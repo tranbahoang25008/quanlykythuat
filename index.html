@@ -834,10 +834,141 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
   .spec-grid { grid-template-columns: 1fr; }
 }
 
+
+/* =========================================================
+   Auth Gate, User Chip & RBAC Permission Chips
+   ========================================================= */
+.auth-gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+  background: radial-gradient(circle at top left, #0b5ed7 0%, #0f172a 65%);
+}
+.auth-card {
+  width: min(470px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+.auth-hero {
+  background: linear-gradient(135deg, #0b5ed7, #0284c7);
+  color: #fff;
+  padding: 22px 24px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.auth-logo {
+  width: 46px; height: 46px; border-radius: 12px;
+  background: rgba(255,255,255,0.18);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 24px; flex-shrink: 0;
+}
+.auth-unit { font-size: 11px; font-weight: 700; opacity: 0.9; letter-spacing: 0.04em; }
+.auth-title { margin: 3px 0 0; font-size: 17.5px; font-weight: 800; line-height: 1.25; }
+
+.auth-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+.auth-tab {
+  border: none;
+  background: transparent;
+  padding: 13px 12px;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-subtle);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  transition: all 0.15s;
+}
+.auth-tab.active {
+  color: var(--primary);
+  background: var(--surface);
+  border-bottom-color: var(--primary);
+}
+.auth-form { padding: 20px 24px 16px; }
+.auth-msg {
+  margin: 14px 24px 0;
+  padding: 11px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.45;
+}
+.auth-msg.error { background: var(--danger-soft); color: #dc2626; border: 1px solid rgba(239,68,68,0.28); }
+.auth-msg.success { background: var(--success-soft); color: #047857; border: 1px solid rgba(16,185,129,0.3); }
+[data-theme="dark"] .auth-msg.error { color: #fca5a5; }
+[data-theme="dark"] .auth-msg.success { color: #6ee7b7; }
+.auth-footer {
+  padding: 12px 24px 16px;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+/* Topbar User Chip */
+.user-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px 4px 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.user-chip-info { line-height: 1.15; text-align: right; max-width: 135px; overflow: hidden; }
+.user-chip-name { font-size: 12px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-chip-role { font-size: 10.5px; color: var(--primary); font-weight: 600; white-space: nowrap; }
+
+/* Granular Permission Chips */
+.perm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  max-width: 440px;
+}
+.perm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 500;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-subtle);
+  cursor: pointer;
+  user-select: none;
+}
+.perm-chip.on {
+  background: var(--primary-soft);
+  border-color: rgba(11, 94, 215, 0.35);
+  color: var(--primary);
+  font-weight: 600;
+}
+.perm-chip.disabled { opacity: 0.78; cursor: default; }
+.perm-chip input { margin: 0; accent-color: var(--primary); }
+
+@media (max-width: 980px) {
+  .user-chip-info { display: none; }
+}
+
 </style>
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Auth Gate (Login / Register) -->
+  <div id="authGate" class="auth-gate hidden"></div>
+
+  <div id="appShell" class="app-shell hidden">
     <!-- Mobile Backdrop -->
     <div id="sidebarBackdrop" class="sidebar-backdrop" onclick="QLKT.toggleSidebar(false)"></div>
 
@@ -919,6 +1050,11 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
           <span class="nav-label">Lịch Báo cáo Định kỳ</span>
           <span class="nav-badge" id="navReportsCount">0</span>
         </button>
+        <button class="nav-item hidden" id="navAdminItem" data-view="admin">
+          <span class="nav-icon">👥</span>
+          <span class="nav-label">Quản trị & Duyệt TK</span>
+          <span class="nav-badge" id="navAdminBadge">0</span>
+        </button>
       </nav>
 
       <div class="sidebar-footer">
@@ -965,6 +1101,15 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
 
           <button class="icon-btn" id="btnSettings" onclick="QLKT.openSettings()" title="Cài đặt nguồn Google Sheets">⚙️</button>
           <button class="icon-btn" id="btnTheme" onclick="QLKT.toggleTheme()" title="Chuyển chế độ Sáng/Tối">🌙</button>
+
+          <div class="user-chip" id="userChip">
+            <div class="user-chip-info">
+              <div class="user-chip-name mono" id="userChipName">--</div>
+              <div class="user-chip-role" id="userChipRole">--</div>
+            </div>
+            <button class="icon-btn" style="width:30px;height:30px;font-size:13px" onclick="QLKTAuth.openChangePasswordModal()" title="Đổi mật khẩu">🔑</button>
+            <button class="icon-btn" style="width:30px;height:30px;font-size:13px" onclick="QLKTAuth.logout()" title="Đăng xuất">🚪</button>
+          </div>
         </div>
       </header>
 
@@ -1035,6 +1180,81 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
           <button class="btn btn-primary" onclick="QLKT.saveSettings()">Lưu & Đồng bộ</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Admin Create User Modal -->
+  <div id="adminCreateModal" class="modal-overlay hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>➕ Tạo & Kích hoạt Tài khoản Mới</h3>
+        <button class="icon-btn" onclick="document.getElementById('adminCreateModal').classList.add('hidden')">✕</button>
+      </div>
+      <form id="adminCreateForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="cuUser">Tên đăng nhập *</label>
+            <input id="cuUser" class="input" type="text" placeholder="Ví dụ: npc\NguyenVanA" required />
+          </div>
+          <div class="form-group">
+            <label for="cuName">Họ và tên *</label>
+            <input id="cuName" class="input" type="text" placeholder="Nguyễn Văn A" required />
+          </div>
+          <div class="form-group">
+            <label for="cuUnit">Đơn vị / Tổ công tác</label>
+            <input id="cuUnit" class="input" type="text" placeholder="Tổ QLVH 1, Phòng Kỹ thuật..." />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <div class="form-group">
+              <label for="cuPass">Mật khẩu * (≥6 ký tự)</label>
+              <input id="cuPass" class="input" type="password" minlength="6" required />
+            </div>
+            <div class="form-group">
+              <label for="cuRole">Vai trò</label>
+              <select id="cuRole" class="select" style="width:100%">
+                <option value="qlvh">Tổ QLVH</option>
+                <option value="kythuat">Kỹ thuật viên</option>
+                <option value="viewer">Chỉ xem</option>
+                <option value="admin">Quản trị viên</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('adminCreateModal').classList.add('hidden')">Hủy</button>
+          <button type="submit" class="btn btn-primary">✅ Tạo & Kích hoạt ngay</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Change Own Password Modal -->
+  <div id="changePwModal" class="modal-overlay hidden" onclick="if(event.target===this) this.classList.add('hidden')">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>🔑 Đổi Mật khẩu Cá nhân</h3>
+        <button class="icon-btn" onclick="document.getElementById('changePwModal').classList.add('hidden')">✕</button>
+      </div>
+      <form id="changePwForm">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="cpOld">Mật khẩu hiện tại *</label>
+            <input id="cpOld" class="input" type="password" required />
+          </div>
+          <div class="form-group">
+            <label for="cpNew">Mật khẩu mới * (≥6 ký tự)</label>
+            <input id="cpNew" class="input" type="password" minlength="6" required />
+          </div>
+          <div class="form-group">
+            <label for="cpNew2">Nhập lại mật khẩu mới *</label>
+            <input id="cpNew2" class="input" type="password" minlength="6" required />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="document.getElementById('changePwModal').classList.add('hidden')">Đóng</button>
+          <button type="submit" class="btn btn-primary">Lưu mật khẩu mới</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1147,6 +1367,10 @@ window.QLKTUtils = (function () {
   }
 
   function exportCSV(filename, columns, rows) {
+    if (window.QLKTAuth && !window.QLKTAuth.hasPerm('exportExcel')) {
+      showToast('⛔ Tài khoản của bạn chưa được cấp quyền xuất file Excel/CSV.', 'error');
+      return;
+    }
     const bom = '\uFEFF';
     const header = columns.map((c) => `"${String(c.label).replace(/"/g, '""')}"`).join(',');
     const lines = rows.map((row) =>
@@ -3522,10 +3746,11 @@ window.QLKTModules = (function () {
       const doneCnt = items.filter((x) => x.currentStatus.toLowerCase().includes('đã')).length;
       const pendingCnt = items.filter((x) => x.currentStatus.toLowerCase().includes('chưa')).length;
 
+      const canEdit = !window.QLKTAuth || window.QLKTAuth.hasPerm('editReports');
       container.innerHTML = `
         <div class="kpi-grid">
           <div class="kpi-card" style="--kpi-accent:#0b5ed7"><div class="kpi-top"><span class="kpi-label">Tổng đầu mục Báo cáo</span><span>📋</span></div><div class="kpi-value">${items.length}</div><div class="kpi-sub">Theo dõi định kỳ tháng / tuần / quý</div></div>
-          <div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-top"><span class="kpi-label">Đã hoàn thành</span><span>✅</span></div><div class="kpi-value" style="color:var(--success)">${doneCnt}</div><div class="kpi-sub">Đánh dấu trực tiếp bên dưới</div></div>
+          <div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-top"><span class="kpi-label">Đã hoàn thành</span><span>✅</span></div><div class="kpi-value" style="color:var(--success)">${doneCnt}</div><div class="kpi-sub">${canEdit ? 'Đánh dấu trực tiếp bên dưới' : 'Chế độ chỉ xem'}</div></div>
           <div class="kpi-card" style="--kpi-accent:#f59e0b"><div class="kpi-top"><span class="kpi-label">Chưa thực hiện</span><span>⏳</span></div><div class="kpi-value" style="color:#d97706">${pendingCnt}</div><div class="kpi-sub">Cần hoàn thành đúng hạn</div></div>
         </div>
 
@@ -3533,7 +3758,7 @@ window.QLKTModules = (function () {
           <div class="panel-header">
             <h2 class="panel-title">📅 Danh sách Lịch Báo cáo Kỹ thuật Định kỳ</h2>
             <div style="display:flex;gap:8px;">
-              <button class="btn btn-secondary btn-sm" id="btnResetReports">↺ Đặt lại theo Google Sheets</button>
+              ${canEdit ? '<button class="btn btn-secondary btn-sm" id="btnResetReports">↺ Đặt lại theo Google Sheets</button>' : ''}
               <button class="btn btn-secondary btn-sm" id="btnPrintReports" onclick="window.print()">🖨️ In lịch báo cáo</button>
             </div>
           </div>
@@ -3545,12 +3770,12 @@ window.QLKTModules = (function () {
               const bCls = isDone ? 'badge-success' : isSkip ? 'badge-neutral' : 'badge-warn';
               return `
                 <div class="report-card">
-                  <input type="checkbox" class="report-check" data-idx="${b.idx}" ${isDone ? 'checked' : ''} />
+                  <input type="checkbox" class="report-check" data-idx="${b.idx}" ${isDone ? 'checked' : ''} ${canEdit ? '' : 'disabled'} />
                   <div style="flex:1;min-width:0;">
                     <div class="fw-600" style="${isDone ? 'text-decoration:line-through;opacity:0.7' : ''}">${U.esc(b.stt)}. ${U.esc(b.loaiBaoCao)}</div>
                     <div class="text-muted" style="font-size:12px">Hạn báo cáo: <b class="mono">${U.esc(b.ngayBaoCao || 'Định kỳ')}</b></div>
                   </div>
-                  <select class="select report-status-sel" data-idx="${b.idx}" style="height:32px;font-size:12.5px">
+                  <select class="select report-status-sel" data-idx="${b.idx}" style="height:32px;font-size:12.5px" ${canEdit ? '' : 'disabled'}>
                     <option value="Chưa thực hiện" ${!isDone && !isSkip ? 'selected' : ''}>⏳ Chưa thực hiện</option>
                     <option value="Đã thực hiện" ${isDone ? 'selected' : ''}>✅ Đã thực hiện</option>
                     <option value="Không cần thực hiện" ${isSkip ? 'selected' : ''}>➖ Không cần thực hiện</option>
@@ -3562,29 +3787,34 @@ window.QLKTModules = (function () {
         </div>
       `;
 
-      container.querySelectorAll('.report-check').forEach((chk) => {
-        chk.addEventListener('change', (e) => {
-          const i = Number(e.target.getAttribute('data-idx'));
-          overrides[i] = e.target.checked ? 'Đã thực hiện' : 'Chưa thực hiện';
-          save();
-          draw();
-          U.showToast('Đã cập nhật trạng thái báo cáo.', 'success');
+      if (canEdit) {
+        container.querySelectorAll('.report-check').forEach((chk) => {
+          chk.addEventListener('change', (e) => {
+            const i = Number(e.target.getAttribute('data-idx'));
+            overrides[i] = e.target.checked ? 'Đã thực hiện' : 'Chưa thực hiện';
+            save();
+            draw();
+            U.showToast('Đã cập nhật trạng thái báo cáo.', 'success');
+          });
         });
-      });
-      container.querySelectorAll('.report-status-sel').forEach((sel) => {
-        sel.addEventListener('change', (e) => {
-          const i = Number(e.target.getAttribute('data-idx'));
-          overrides[i] = e.target.value;
-          save();
-          draw();
+        container.querySelectorAll('.report-status-sel').forEach((sel) => {
+          sel.addEventListener('change', (e) => {
+            const i = Number(e.target.getAttribute('data-idx'));
+            overrides[i] = e.target.value;
+            save();
+            draw();
+          });
         });
-      });
-      container.querySelector('#btnResetReports').addEventListener('click', () => {
-        overrides = {};
-        save();
-        draw();
-        U.showToast('Đã khôi phục trạng thái báo cáo từ Google Sheets.');
-      });
+        const rstBtn = container.querySelector('#btnResetReports');
+        if (rstBtn) {
+          rstBtn.addEventListener('click', () => {
+            overrides = {};
+            save();
+            draw();
+            U.showToast('Đã khôi phục trạng thái báo cáo từ Google Sheets.');
+          });
+        }
+      }
     }
     draw();
   }
@@ -3875,6 +4105,1028 @@ window.QLKTMap = (function () {
 })();
 
 
+/* === js\auth.js === */
+/* =========================================================
+   Authentication, Self-Registration, 1-Click Admin Approval
+   & Role-Based Access Control (RBAC)
+   Dual-Mode: Vercel Cloud API (/api/auth) + Local Fallback
+   Default Super Admin: npc\HoangTB / 123456789
+   ========================================================= */
+window.QLKTAuth = (function () {
+  const SESSION_KEY = 'qlkt_auth_session_v1';
+  const LOCAL_USERS_KEY = 'qlkt_local_users_v1';
+
+  const ROLE_PRESETS = {
+    admin: {
+      label: 'Quản trị viên',
+      badge: 'badge-danger',
+      perms: {
+        viewDashboard: true,
+        viewDevices: true,
+        viewSafety: true,
+        viewAssets: true,
+        exportExcel: true,
+        syncSheet: true,
+        editReports: true,
+        manageUsers: true,
+      },
+    },
+    kythuat: {
+      label: 'Kỹ thuật viên',
+      badge: 'badge-info',
+      perms: {
+        viewDashboard: true,
+        viewDevices: true,
+        viewSafety: true,
+        viewAssets: true,
+        exportExcel: true,
+        syncSheet: true,
+        editReports: true,
+        manageUsers: false,
+      },
+    },
+    qlvh: {
+      label: 'Tổ QLVH',
+      badge: 'badge-purple',
+      perms: {
+        viewDashboard: true,
+        viewDevices: true,
+        viewSafety: true,
+        viewAssets: false,
+        exportExcel: true,
+        syncSheet: true,
+        editReports: false,
+        manageUsers: false,
+      },
+    },
+    viewer: {
+      label: 'Chỉ xem',
+      badge: 'badge-neutral',
+      perms: {
+        viewDashboard: true,
+        viewDevices: true,
+        viewSafety: true,
+        viewAssets: false,
+        exportExcel: false,
+        syncSheet: false,
+        editReports: false,
+        manageUsers: false,
+      },
+    },
+  };
+
+  const PERM_LABELS = [
+    ['viewDashboard', 'Tổng quan & Bản đồ GIS'],
+    ['viewDevices', 'TBA, Recloser, ĐZ, Tụ bù'],
+    ['viewSafety', 'Mối nguy, BTS & TĐLL'],
+    ['viewAssets', 'Tài sản cố định (Mã TS)'],
+    ['exportExcel', 'Xuất Excel / CSV'],
+    ['syncSheet', 'Đồng bộ Google Sheets'],
+    ['editReports', 'Cập nhật Lịch báo cáo'],
+    ['manageUsers', 'Quản trị & Duyệt tài khoản'],
+  ];
+
+  let apiAvailable = false;
+  let cloudConfigured = false;
+  let currentUser = null;
+  let sessionToken = '';
+  let cachedPendingCount = 0;
+
+  function normUser(u) {
+    return String(u || '').trim().toLowerCase();
+  }
+
+  // Deterministic SHA-256 (with Web Crypto when available, pure-JS fallback for plain HTTP LAN)
+  async function hashPassword(password, salt) {
+    const input = `${salt}:${password}:QLKT_BL_V1`;
+    if (window.crypto && window.crypto.subtle) {
+      const buf = new TextEncoder().encode(input);
+      const digest = await window.crypto.subtle.digest('SHA-256', buf);
+      return Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    // Lightweight fallback hash for non-secure HTTP contexts
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < input.length; i++) {
+      const ch = input.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(16);
+  }
+
+  async function ensureLocalStore() {
+    let list = [];
+    try {
+      list = JSON.parse(localStorage.getItem(LOCAL_USERS_KEY) || '[]');
+    } catch (_) {
+      list = [];
+    }
+    if (!Array.isArray(list)) list = [];
+    if (!list.some((u) => normUser(u.username) === 'npc\\hoangtb')) {
+      const salt = 'qlkt_admin_hoangtb_2026';
+      list.unshift({
+        id: 'u_admin_hoangtb',
+        username: 'npc\\HoangTB',
+        fullName: 'Trần Bá Hoàng (Admin)',
+        unit: 'Phòng Kỹ thuật - ĐL Bình Lục',
+        contact: '',
+        role: 'admin',
+        perms: { ...ROLE_PRESETS.admin.perms },
+        status: 'approved',
+        salt,
+        passwordHash: await hashPassword('123456789', salt),
+        createdAt: new Date().toISOString(),
+        approvedAt: new Date().toISOString(),
+        approvedBy: 'system',
+        isSuperAdmin: true,
+      });
+      localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(list));
+    }
+    return list;
+  }
+
+  function saveLocalStore(list) {
+    localStorage.setItem(LOCAL_USERS_KEY, JSON.stringify(list));
+  }
+
+  function sanitize(u) {
+    const preset = ROLE_PRESETS[u.role] || ROLE_PRESETS.viewer;
+    return {
+      id: u.id,
+      username: u.username,
+      fullName: u.fullName,
+      unit: u.unit || '',
+      contact: u.contact || '',
+      role: u.role || 'viewer',
+      perms: u.perms ? { ...preset.perms, ...u.perms } : { ...preset.perms },
+      status: u.status || 'pending',
+      createdAt: u.createdAt || '',
+      approvedAt: u.approvedAt || '',
+      approvedBy: u.approvedBy || '',
+      isSuperAdmin: !!u.isSuperAdmin,
+    };
+  }
+
+  async function probeApi() {
+    try {
+      const resp = await fetch('/api/auth?action=status', { cache: 'no-store' });
+      const ct = resp.headers.get('content-type') || '';
+      if (resp.ok && ct.includes('application/json')) {
+        const json = await resp.json();
+        if (json && json.ok) {
+          apiAvailable = true;
+          cloudConfigured = !!json.cloudConfigured;
+          return;
+        }
+      }
+    } catch (_) {}
+    apiAvailable = false;
+    cloudConfigured = false;
+  }
+
+  async function apiCall(action, payload = null, method = 'POST') {
+    const headers = { 'Content-Type': 'application/json' };
+    if (sessionToken) headers['Authorization'] = 'Bearer ' + sessionToken;
+    const opts = { method, headers, cache: 'no-store' };
+    if (method === 'POST') opts.body = JSON.stringify({ action, ...(payload || {}) });
+    const resp = await fetch(`/api/auth?action=${encodeURIComponent(action)}`, opts);
+    const json = await resp.json().catch(() => ({ ok: false, error: 'Lỗi phản hồi máy chủ' }));
+    if (!resp.ok || !json.ok) {
+      const err = new Error(json.error || 'Thao tác thất bại');
+      err.code = json.code;
+      throw err;
+    }
+    return json;
+  }
+
+  function useCloudMode() {
+    return apiAvailable && cloudConfigured;
+  }
+
+  function saveSession(user, token) {
+    currentUser = user;
+    sessionToken = token || '';
+    try {
+      localStorage.setItem(SESSION_KEY, JSON.stringify({ user, token: sessionToken, mode: useCloudMode() ? 'cloud' : 'local' }));
+    } catch (_) {}
+  }
+
+  function clearSession() {
+    currentUser = null;
+    sessionToken = '';
+    cachedPendingCount = 0;
+    try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+  }
+
+  async function init() {
+    await probeApi();
+    await ensureLocalStore();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+      if (saved && saved.user) {
+        if (useCloudMode() && saved.token) {
+          sessionToken = saved.token;
+          const res = await apiCall('me');
+          currentUser = res.user;
+          cachedPendingCount = res.pendingCount || 0;
+          saveSession(currentUser, sessionToken);
+          return currentUser;
+        } else if (!useCloudMode()) {
+          const list = await ensureLocalStore();
+          const found = list.find((u) => u.id === saved.user.id && u.status === 'approved');
+          if (found) {
+            currentUser = sanitize(found);
+            cachedPendingCount = list.filter((u) => u.status === 'pending').length;
+            return currentUser;
+          }
+        }
+      }
+    } catch (_) {
+      clearSession();
+    }
+    return null;
+  }
+
+  async function login(username, password) {
+    if (useCloudMode()) {
+      const res = await apiCall('login', { username, password });
+      saveSession(res.user, res.token);
+      if (hasPerm('manageUsers')) {
+        try {
+          const lst = await apiCall('listUsers');
+          cachedPendingCount = (lst.users || []).filter((u) => u.status === 'pending').length;
+        } catch (_) {}
+      }
+      return res.user;
+    }
+
+    const list = await ensureLocalStore();
+    const key = normUser(username);
+    const user = list.find((u) => normUser(u.username) === key);
+    if (!user) throw new Error('Tài khoản không tồn tại.');
+    const h = await hashPassword(password, user.salt);
+    if (h !== user.passwordHash) throw new Error('Mật khẩu không chính xác.');
+    if (user.status === 'pending') {
+      throw new Error('Tài khoản đang chờ Quản trị viên (npc\\HoangTB) phê duyệt. Sau khi được duyệt bạn chỉ cần đăng nhập lại.');
+    }
+    if (user.status === 'rejected') throw new Error('Yêu cầu đăng ký tài khoản này không được phê duyệt.');
+    if (user.status === 'locked') throw new Error('Tài khoản đang bị tạm khóa. Liên hệ Quản trị viên.');
+
+    const clean = sanitize(user);
+    cachedPendingCount = list.filter((u) => u.status === 'pending').length;
+    saveSession(clean, 'local_' + user.id);
+    return clean;
+  }
+
+  async function register({ username, fullName, unit, contact, password }) {
+    if (!username || !fullName || password.length < 6) {
+      throw new Error('Vui lòng nhập Tên đăng nhập, Họ tên và Mật khẩu tối thiểu 6 ký tự.');
+    }
+    if (useCloudMode()) {
+      return await apiCall('register', { username, fullName, unit, contact, password });
+    }
+    const list = await ensureLocalStore();
+    if (list.some((u) => normUser(u.username) === normUser(username))) {
+      throw new Error(`Tên đăng nhập "${username}" đã tồn tại.`);
+    }
+    const salt = 's_' + Math.random().toString(36).slice(2) + Date.now();
+    list.push({
+      id: 'u_' + Math.random().toString(36).slice(2, 10),
+      username: username.trim(),
+      fullName: fullName.trim(),
+      unit: (unit || '').trim(),
+      contact: (contact || '').trim(),
+      role: 'viewer',
+      perms: { ...ROLE_PRESETS.viewer.perms },
+      status: 'pending',
+      salt,
+      passwordHash: await hashPassword(password, salt),
+      createdAt: new Date().toISOString(),
+      approvedAt: '',
+      approvedBy: '',
+      isSuperAdmin: false,
+    });
+    saveLocalStore(list);
+    return { ok: true, message: 'Đăng ký thành công! Tài khoản đang chờ Quản trị viên duyệt.' };
+  }
+
+  async function listUsers() {
+    if (useCloudMode()) {
+      const res = await apiCall('listUsers');
+      cachedPendingCount = res.users.filter((u) => u.status === 'pending').length;
+      return res.users;
+    }
+    const list = await ensureLocalStore();
+    cachedPendingCount = list.filter((u) => u.status === 'pending').length;
+    return list.map(sanitize);
+  }
+
+  async function setUserStatus(userId, status, role) {
+    if (useCloudMode()) {
+      const res = await apiCall('setStatus', { userId, status, role });
+      cachedPendingCount = res.users.filter((u) => u.status === 'pending').length;
+      return res.users;
+    }
+    const list = await ensureLocalStore();
+    const target = list.find((u) => u.id === userId);
+    if (!target) throw new Error('Không tìm thấy tài khoản.');
+    if (target.isSuperAdmin && status !== 'approved') throw new Error('Không thể khóa tài khoản Quản trị gốc.');
+    target.status = status;
+    if (role && ROLE_PRESETS[role]) {
+      target.role = role;
+      target.perms = { ...ROLE_PRESETS[role].perms };
+    }
+    if (status === 'approved') {
+      target.approvedAt = new Date().toISOString();
+      target.approvedBy = currentUser ? currentUser.username : 'npc\\HoangTB';
+    }
+    saveLocalStore(list);
+    cachedPendingCount = list.filter((u) => u.status === 'pending').length;
+    return list.map(sanitize);
+  }
+
+  async function updateUserPermissions(userId, role, perms) {
+    if (useCloudMode()) {
+      const res = await apiCall('updatePermissions', { userId, role, perms });
+      return res.users;
+    }
+    const list = await ensureLocalStore();
+    const target = list.find((u) => u.id === userId);
+    if (!target) throw new Error('Không tìm thấy tài khoản.');
+    if (target.isSuperAdmin) throw new Error('Tài khoản Quản trị gốc luôn giữ toàn quyền.');
+    if (role && ROLE_PRESETS[role]) target.role = role;
+    target.perms = perms ? { ...ROLE_PRESETS[target.role].perms, ...perms } : { ...ROLE_PRESETS[target.role].perms };
+    saveLocalStore(list);
+    return list.map(sanitize);
+  }
+
+  async function adminCreateUser({ username, fullName, unit, contact, password, role }) {
+    if (!username || !fullName || password.length < 6) {
+      throw new Error('Nhập đầy đủ Tên đăng nhập, Họ tên và Mật khẩu (≥6 ký tự).');
+    }
+    if (useCloudMode()) {
+      const res = await apiCall('createUser', { username, fullName, unit, contact, password, role });
+      return res.users;
+    }
+    const list = await ensureLocalStore();
+    if (list.some((u) => normUser(u.username) === normUser(username))) {
+      throw new Error(`Tài khoản "${username}" đã tồn tại.`);
+    }
+    const r = ROLE_PRESETS[role] ? role : 'viewer';
+    const salt = 's_' + Math.random().toString(36).slice(2) + Date.now();
+    list.push({
+      id: 'u_' + Math.random().toString(36).slice(2, 10),
+      username: username.trim(),
+      fullName: fullName.trim(),
+      unit: (unit || '').trim(),
+      contact: (contact || '').trim(),
+      role: r,
+      perms: { ...ROLE_PRESETS[r].perms },
+      status: 'approved',
+      salt,
+      passwordHash: await hashPassword(password, salt),
+      createdAt: new Date().toISOString(),
+      approvedAt: new Date().toISOString(),
+      approvedBy: currentUser ? currentUser.username : 'npc\\HoangTB',
+      isSuperAdmin: false,
+    });
+    saveLocalStore(list);
+    return list.map(sanitize);
+  }
+
+  async function adminResetPassword(userId, newPassword) {
+    if (newPassword.length < 6) throw new Error('Mật khẩu mới tối thiểu 6 ký tự.');
+    if (useCloudMode()) {
+      return await apiCall('resetPassword', { userId, newPassword });
+    }
+    const list = await ensureLocalStore();
+    const target = list.find((u) => u.id === userId);
+    if (!target) throw new Error('Không tìm thấy tài khoản.');
+    target.salt = 's_' + Math.random().toString(36).slice(2) + Date.now();
+    target.passwordHash = await hashPassword(newPassword, target.salt);
+    saveLocalStore(list);
+    return { ok: true };
+  }
+
+  async function changeOwnPassword(oldPassword, newPassword) {
+    if (newPassword.length < 6) throw new Error('Mật khẩu mới tối thiểu 6 ký tự.');
+    if (useCloudMode()) {
+      return await apiCall('changePassword', { oldPassword, newPassword });
+    }
+    const list = await ensureLocalStore();
+    const me = list.find((u) => u.id === currentUser.id);
+    if (!me) throw new Error('Không tìm thấy tài khoản.');
+    if ((await hashPassword(oldPassword, me.salt)) !== me.passwordHash) {
+      throw new Error('Mật khẩu hiện tại không chính xác.');
+    }
+    me.salt = 's_' + Math.random().toString(36).slice(2) + Date.now();
+    me.passwordHash = await hashPassword(newPassword, me.salt);
+    saveLocalStore(list);
+    return { ok: true };
+  }
+
+  async function deleteUser(userId) {
+    if (useCloudMode()) {
+      const res = await apiCall('deleteUser', { userId });
+      cachedPendingCount = res.users.filter((u) => u.status === 'pending').length;
+      return res.users;
+    }
+    const list = await ensureLocalStore();
+    const idx = list.findIndex((u) => u.id === userId);
+    if (idx < 0) throw new Error('Không tìm thấy tài khoản.');
+    if (list[idx].isSuperAdmin) throw new Error('Không thể xóa tài khoản Quản trị gốc.');
+    list.splice(idx, 1);
+    saveLocalStore(list);
+    cachedPendingCount = list.filter((u) => u.status === 'pending').length;
+    return list.map(sanitize);
+  }
+
+  function getUser() {
+    return currentUser;
+  }
+
+  function getPendingCount() {
+    return cachedPendingCount;
+  }
+
+  function hasPerm(permKey) {
+    if (!currentUser) return false;
+    if (currentUser.isSuperAdmin || currentUser.role === 'admin') return true;
+    return !!(currentUser.perms && currentUser.perms[permKey]);
+  }
+
+  function canAccessView(view) {
+    if (!currentUser) return false;
+    if (view === 'admin') return hasPerm('manageUsers');
+    if (view === 'assets') return hasPerm('viewAssets');
+    if (view === 'safety') return hasPerm('viewSafety');
+    if (['mba', 'recloser', 'switchgear', 'lines', 'capacitors', 'reports'].includes(view)) return hasPerm('viewDevices');
+    return hasPerm('viewDashboard');
+  }
+
+  /* =======================================================
+     LOGIN / SELF-REGISTRATION GATE UI
+     ======================================================= */
+  function showAuthGate(onSuccess) {
+    const gate = document.getElementById('authGate');
+    const shell = document.getElementById('appShell');
+    if (shell) shell.classList.add('hidden');
+    if (!gate) return;
+    gate.classList.remove('hidden');
+
+    let tab = 'login';
+    function renderGate(msg = '', msgType = '') {
+      const U = window.QLKTUtils;
+      const modeBadge = useCloudMode()
+        ? '<span class="badge badge-success">☁️ Đã kết nối Cloud đa thiết bị</span>'
+        : apiAvailable
+          ? '<span class="badge badge-warn">⚠️ Chưa gắn GITHUB_TOKEN trên Vercel</span>'
+          : '<span class="badge badge-info">💻 Chế độ chạy cục bộ (Local)</span>';
+
+      gate.innerHTML = `
+        <div class="auth-card">
+          <div class="auth-hero">
+            <div class="auth-logo">⚡</div>
+            <div>
+              <div class="auth-unit">CÔNG TY ĐIỆN LỰC NINH BÌNH · ĐIỆN LỰC BÌNH LỤC</div>
+              <h1 class="auth-title">Hệ thống Quản lý Kỹ thuật Lưới điện</h1>
+            </div>
+          </div>
+
+          <div class="auth-tabs">
+            <button class="auth-tab ${tab === 'login' ? 'active' : ''}" id="tabLogin">🔐 Đăng nhập</button>
+            <button class="auth-tab ${tab === 'register' ? 'active' : ''}" id="tabRegister">📝 Đăng ký tài khoản</button>
+          </div>
+
+          ${msg ? `<div class="auth-msg ${msgType}">${U.esc(msg)}</div>` : ''}
+
+          ${tab === 'login' ? `
+            <form id="loginForm" class="auth-form">
+              <div class="form-group">
+                <label for="loginUser">Tên đăng nhập</label>
+                <input id="loginUser" class="input" type="text" placeholder="Ví dụ: npc\\HoangTB" autocomplete="username" required />
+              </div>
+              <div class="form-group">
+                <label for="loginPass">Mật khẩu</label>
+                <input id="loginPass" class="input" type="password" placeholder="Nhập mật khẩu..." autocomplete="current-password" required />
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;height:42px;font-size:14.5px" id="btnLoginSubmit">
+                Đăng nhập hệ thống →
+              </button>
+            </form>
+          ` : `
+            <form id="registerForm" class="auth-form">
+              <div class="form-group">
+                <label for="regUser">Tên đăng nhập *</label>
+                <input id="regUser" class="input" type="text" placeholder="Ví dụ: npc\\NguyenVanA" required />
+              </div>
+              <div class="form-group">
+                <label for="regName">Họ và tên *</label>
+                <input id="regName" class="input" type="text" placeholder="Nguyễn Văn A" required />
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="form-group">
+                  <label for="regUnit">Đơn vị / Tổ công tác</label>
+                  <input id="regUnit" class="input" type="text" placeholder="Tổ QLVH 1, Phòng KT..." />
+                </div>
+                <div class="form-group">
+                  <label for="regContact">SĐT / Email</label>
+                  <input id="regContact" class="input" type="text" placeholder="09xx..." />
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+                <div class="form-group">
+                  <label for="regPass">Mật khẩu * (≥ 6 ký tự)</label>
+                  <input id="regPass" class="input" type="password" minlength="6" required />
+                </div>
+                <div class="form-group">
+                  <label for="regPass2">Nhập lại mật khẩu *</label>
+                  <input id="regPass2" class="input" type="password" minlength="6" required />
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary" style="width:100%;height:42px;font-size:14.5px" id="btnRegSubmit">
+                Gửi yêu cầu đăng ký →
+              </button>
+              <div class="form-help text-center" style="margin-top:8px">
+                Sau khi Quản trị viên bấm <b>Duyệt</b>, bạn chỉ cần quay lại đăng nhập ngay — không cần link kích hoạt.
+              </div>
+            </form>
+          `}
+
+          <div class="auth-footer">
+            ${modeBadge}
+          </div>
+        </div>
+      `;
+
+      gate.querySelector('#tabLogin').addEventListener('click', () => { tab = 'login'; renderGate(); });
+      gate.querySelector('#tabRegister').addEventListener('click', () => { tab = 'register'; renderGate(); });
+
+      if (tab === 'login') {
+        const uInput = gate.querySelector('#loginUser');
+        setTimeout(() => uInput && uInput.focus(), 40);
+        gate.querySelector('#loginForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const btn = gate.querySelector('#btnLoginSubmit');
+          btn.disabled = true;
+          btn.textContent = '⏳ Đang xác thực...';
+          try {
+            const user = await login(uInput.value, gate.querySelector('#loginPass').value);
+            gate.classList.add('hidden');
+            if (shell) shell.classList.remove('hidden');
+            onSuccess(user);
+          } catch (err) {
+            renderGate(err.message, 'error');
+          }
+        });
+      } else {
+        gate.querySelector('#registerForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const p1 = gate.querySelector('#regPass').value;
+          const p2 = gate.querySelector('#regPass2').value;
+          if (p1 !== p2) {
+            renderGate('Mật khẩu nhập lại không khớp.', 'error');
+            return;
+          }
+          const btn = gate.querySelector('#btnRegSubmit');
+          btn.disabled = true;
+          btn.textContent = '⏳ Đang gửi đăng ký...';
+          try {
+            const res = await register({
+              username: gate.querySelector('#regUser').value,
+              fullName: gate.querySelector('#regName').value,
+              unit: gate.querySelector('#regUnit').value,
+              contact: gate.querySelector('#regContact').value,
+              password: p1,
+            });
+            tab = 'login';
+            renderGate(res.message || 'Đăng ký thành công! Tài khoản đang chờ Quản trị viên phê duyệt.', 'success');
+          } catch (err) {
+            renderGate(err.message, 'error');
+          }
+        });
+      }
+    }
+
+    renderGate();
+  }
+
+  /* =======================================================
+     ADMIN PANEL: 1-CLICK APPROVAL & GRANULAR RBAC
+     ======================================================= */
+  async function renderAdminView(container) {
+    const U = window.QLKTUtils;
+    if (!hasPerm('manageUsers')) {
+      container.innerHTML = `<div class="panel"><div class="panel-body empty-hint">⛔ Bạn không có quyền truy cập trang Quản trị tài khoản.</div></div>`;
+      return;
+    }
+
+    container.innerHTML = `<div class="panel"><div class="panel-body empty-hint">⏳ Đang tải danh sách tài khoản...</div></div>`;
+    let users = [];
+    try {
+      users = await listUsers();
+    } catch (err) {
+      container.innerHTML = `<div class="panel"><div class="panel-body empty-hint">❌ ${U.esc(err.message)}</div></div>`;
+      return;
+    }
+
+    let tab = users.some((u) => u.status === 'pending') ? 'pending' : 'approved';
+
+    function draw() {
+      const pending = users.filter((u) => u.status === 'pending');
+      const approved = users.filter((u) => u.status === 'approved');
+      const rejected = users.filter((u) => u.status === 'rejected' || u.status === 'locked');
+
+      // Sync sidebar pending badge live
+      const navBadge = document.getElementById('navAdminBadge');
+      if (navBadge) {
+        navBadge.textContent = pending.length;
+        navBadge.className = 'nav-badge ' + (pending.length > 0 ? 'badge-danger' : '');
+      }
+
+      const cloudBanner = useCloudMode()
+        ? `<div class="info-box" style="margin-bottom:14px;background:var(--success-soft);border-color:rgba(16,185,129,0.3)">
+             ☁️ <b>Chế độ Cloud Đa Thiết Bị đang hoạt động:</b> Khi nhân viên đăng ký trên điện thoại/máy tính bất kỳ, bạn chỉ cần bấm <b>✅ Duyệt</b> hoặc <b>❌ Không duyệt</b> ngay tại đây — người dùng đăng nhập được liền mà <b>không cần gửi link</b>.
+           </div>`
+        : `<div class="info-box" style="margin-bottom:14px;background:var(--warn-soft);border-color:rgba(245,158,11,0.35)">
+             ⚠️ <b>${apiAvailable ? 'Chưa cấu hình biến GITHUB_TOKEN trên Vercel' : 'Đang chạy cục bộ trên máy này (Local)'}:</b>
+             Để nhân viên đăng ký từ điện thoại và Admin bấm Duyệt trực tiếp đa thiết bị trên Vercel, hãy vào <b>Vercel → Project dlbl-quanlykythuat → Settings → Environment Variables</b> → thêm biến <code>GITHUB_TOKEN</code> (Personal Access Token có quyền Contents của kho <code>tranbahoang25008/quanlykythuat</code>) rồi Redeploy.
+           </div>`;
+
+      container.innerHTML = `
+        ${cloudBanner}
+        <div class="kpi-grid">
+          <div class="kpi-card" style="--kpi-accent:#f59e0b" id="kpiPending"><div class="kpi-top"><span class="kpi-label">Chờ phê duyệt</span><span>🕒</span></div><div class="kpi-value" style="color:#d97706">${pending.length}</div><div class="kpi-sub">Bấm Duyệt / Không duyệt ngay</div></div>
+          <div class="kpi-card" style="--kpi-accent:#10b981" id="kpiApproved"><div class="kpi-top"><span class="kpi-label">Đang hoạt động</span><span>✅</span></div><div class="kpi-value" style="color:var(--success)">${approved.length}</div><div class="kpi-sub">Có thể phân quyền chi tiết</div></div>
+          <div class="kpi-card" style="--kpi-accent:#ef4444" id="kpiRejected"><div class="kpi-top"><span class="kpi-label">Từ chối / Đã khóa</span><span>🚫</span></div><div class="kpi-value">${rejected.length}</div><div class="kpi-sub">Có thể duyệt lại bất cứ lúc nào</div></div>
+        </div>
+
+        <div class="subtabs" style="align-items:center">
+          <button class="subtab-btn ${tab === 'pending' ? 'active' : ''}" data-t="pending">🕒 Chờ duyệt <span class="pill-count">${pending.length}</span></button>
+          <button class="subtab-btn ${tab === 'approved' ? 'active' : ''}" data-t="approved">✅ Đã duyệt & Phân quyền <span class="pill-count">${approved.length}</span></button>
+          <button class="subtab-btn ${tab === 'rejected' ? 'active' : ''}" data-t="rejected">🚫 Từ chối / Bị khóa <span class="pill-count">${rejected.length}</span></button>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-secondary btn-sm" id="btnRefreshUsers">↻ Tải lại</button>
+          <button class="btn btn-primary btn-sm" id="btnAdminAddUser">➕ Tạo tài khoản</button>
+        </div>
+
+        <div id="adminTabBody"></div>
+      `;
+
+      container.querySelector('#kpiPending').addEventListener('click', () => { tab = 'pending'; draw(); });
+      container.querySelector('#kpiApproved').addEventListener('click', () => { tab = 'approved'; draw(); });
+      container.querySelector('#kpiRejected').addEventListener('click', () => { tab = 'rejected'; draw(); });
+      container.querySelectorAll('.subtab-btn').forEach((b) =>
+        b.addEventListener('click', () => { tab = b.getAttribute('data-t'); draw(); })
+      );
+      container.querySelector('#btnRefreshUsers').addEventListener('click', () => renderAdminView(container));
+      container.querySelector('#btnAdminAddUser').addEventListener('click', () => openCreateUserModal(async () => {
+        users = await listUsers();
+        draw();
+      }));
+
+      const body = container.querySelector('#adminTabBody');
+      if (tab === 'pending') renderPendingTab(body, pending);
+      else if (tab === 'approved') renderApprovedTab(body, approved);
+      else renderRejectedTab(body, rejected);
+    }
+
+    function renderPendingTab(body, list) {
+      if (list.length === 0) {
+        body.innerHTML = `<div class="panel"><div class="panel-body empty-hint">✅ Hiện không có yêu cầu đăng ký nào đang chờ duyệt.</div></div>`;
+        return;
+      }
+      body.innerHTML = `
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">🕒 Danh sách chờ phê duyệt (${list.length}) — Bấm 1 nút là xong</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tài khoản</th><th>Họ và tên</th><th>Đơn vị / Tổ</th><th>Liên hệ</th>
+                  <th>Gán vai trò khi duyệt</th><th class="text-center">Thao tác duyệt</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map((u) => `
+                  <tr>
+                    <td class="mono fw-700">${U.esc(u.username)}</td>
+                    <td class="fw-600">${U.esc(u.fullName)}</td>
+                    <td>${U.esc(u.unit || '—')}</td>
+                    <td style="font-size:12px">${U.esc(u.contact || '—')}</td>
+                    <td>
+                      <select class="select pending-role-sel" data-uid="${U.esc(u.id)}" style="height:32px">
+                        <option value="qlvh" selected>Tổ QLVH</option>
+                        <option value="kythuat">Kỹ thuật viên</option>
+                        <option value="viewer">Chỉ xem</option>
+                        <option value="admin">Quản trị viên</option>
+                      </select>
+                    </td>
+                    <td class="text-center" style="white-space:nowrap">
+                      <button class="btn btn-primary btn-sm btn-approve" data-uid="${U.esc(u.id)}">✅ Duyệt</button>
+                      <button class="btn btn-danger-soft btn-sm btn-reject" data-uid="${U.esc(u.id)}">❌ Không duyệt</button>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      body.querySelectorAll('.btn-approve').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const uid = btn.getAttribute('data-uid');
+          const role = body.querySelector(`.pending-role-sel[data-uid="${uid}"]`).value;
+          btn.disabled = true;
+          try {
+            users = await setUserStatus(uid, 'approved', role);
+            U.showToast('Đã phê duyệt tài khoản! Người dùng có thể đăng nhập ngay.', 'success');
+            draw();
+          } catch (err) {
+            U.showToast(err.message, 'error');
+            btn.disabled = false;
+          }
+        });
+      });
+
+      body.querySelectorAll('.btn-reject').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const uid = btn.getAttribute('data-uid');
+          btn.disabled = true;
+          try {
+            users = await setUserStatus(uid, 'rejected');
+            U.showToast('Đã từ chối yêu cầu đăng ký.');
+            draw();
+          } catch (err) {
+            U.showToast(err.message, 'error');
+            btn.disabled = false;
+          }
+        });
+      });
+    }
+
+    function renderApprovedTab(body, list) {
+      body.innerHTML = `
+        <div class="panel">
+          <div class="panel-header"><h2 class="panel-title">✅ Tài khoản đang hoạt động & Phân quyền chi tiết (${list.length})</h2></div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tài khoản & Họ tên</th>
+                  <th>Đơn vị</th>
+                  <th>Vai trò</th>
+                  <th>Phân quyền chức năng</th>
+                  <th class="text-center">Quản lý</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${list.map((u) => {
+                  const preset = ROLE_PRESETS[u.role] || ROLE_PRESETS.viewer;
+                  return `
+                    <tr>
+                      <td>
+                        <div class="mono fw-700">${U.esc(u.username)} ${u.isSuperAdmin ? '<span class="badge badge-danger">Gốc</span>' : ''}</div>
+                        <div style="font-size:12.5px">${U.esc(u.fullName)}</div>
+                      </td>
+                      <td>${U.esc(u.unit || '—')}</td>
+                      <td>
+                        ${u.isSuperAdmin
+                          ? `<span class="badge ${preset.badge}">${preset.label}</span>`
+                          : `<select class="select role-change-sel" data-uid="${U.esc(u.id)}" style="height:32px">
+                              ${Object.entries(ROLE_PRESETS).map(([rk, rv]) => `<option value="${rk}" ${u.role === rk ? 'selected' : ''}>${rv.label}</option>`).join('')}
+                            </select>`}
+                      </td>
+                      <td>
+                        <div class="perm-chips">
+                          ${PERM_LABELS.map(([pk, pl]) => {
+                            const on = u.isSuperAdmin || (u.perms && u.perms[pk]);
+                            return `
+                              <label class="perm-chip ${on ? 'on' : ''} ${u.isSuperAdmin ? 'disabled' : ''}">
+                                <input type="checkbox" class="perm-chk" data-uid="${U.esc(u.id)}" data-pk="${pk}" ${on ? 'checked' : ''} ${u.isSuperAdmin ? 'disabled' : ''} />
+                                <span>${U.esc(pl)}</span>
+                              </label>`;
+                          }).join('')}
+                        </div>
+                      </td>
+                      <td class="text-center" style="white-space:nowrap">
+                        <button class="btn btn-secondary btn-sm btn-reset-pw" data-uid="${U.esc(u.id)}" data-uname="${U.esc(u.username)}">🔑 Đổi MK</button>
+                        ${!u.isSuperAdmin ? `
+                          <button class="btn btn-ghost btn-sm btn-lock" data-uid="${U.esc(u.id)}">🔒 Khóa</button>
+                          <button class="btn btn-danger-soft btn-sm btn-del" data-uid="${U.esc(u.id)}" data-uname="${U.esc(u.username)}">🗑</button>
+                        ` : ''}
+                      </td>
+                    </tr>`;
+                }).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+
+      body.querySelectorAll('.role-change-sel').forEach((sel) => {
+        sel.addEventListener('change', async () => {
+          const uid = sel.getAttribute('data-uid');
+          const newRole = sel.value;
+          try {
+            users = await updateUserPermissions(uid, newRole, null);
+            U.showToast('Đã cập nhật vai trò & quyền mặc định.', 'success');
+            draw();
+          } catch (err) {
+            U.showToast(err.message, 'error');
+          }
+        });
+      });
+
+      body.querySelectorAll('.perm-chk').forEach((chk) => {
+        chk.addEventListener('change', async () => {
+          const uid = chk.getAttribute('data-uid');
+          const pk = chk.getAttribute('data-pk');
+          const target = users.find((x) => x.id === uid);
+          if (!target) return;
+          const nextPerms = { ...(target.perms || {}), [pk]: chk.checked };
+          try {
+            users = await updateUserPermissions(uid, target.role, nextPerms);
+            U.showToast('Đã lưu phân quyền chi tiết.', 'success');
+            draw();
+          } catch (err) {
+            U.showToast(err.message, 'error');
+            chk.checked = !chk.checked;
+          }
+        });
+      });
+
+      body.querySelectorAll('.btn-reset-pw').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const uid = btn.getAttribute('data-uid');
+          const uname = btn.getAttribute('data-uname');
+          const np = window.prompt(`Nhập mật khẩu mới cho tài khoản ${uname} (tối thiểu 6 ký tự):`);
+          if (!np) return;
+          try {
+            await adminResetPassword(uid, np);
+            U.showToast(`Đã đặt lại mật khẩu cho ${uname}.`, 'success');
+          } catch (err) {
+            U.showToast(err.message, 'error');
+          }
+        });
+      });
+
+      body.querySelectorAll('.btn-lock').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const uid = btn.getAttribute('data-uid');
+          try {
+            users = await setUserStatus(uid, 'locked');
+            U.showToast('Đã khóa tài khoản.');
+            draw();
+          } catch (err) {
+            U.showToast(err.message, 'error');
+          }
+        });
+      });
+
+      body.querySelectorAll('.btn-del').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const uid = btn.getAttribute('data-uid');
+          const uname = btn.getAttribute('data-uname');
+          if (!window.confirm(`Xác nhận xóa vĩnh viễn tài khoản ${uname}?`)) return;
+          try {
+            users = await deleteUser(uid);
+            U.showToast(`Đã xóa tài khoản ${uname}.`);
+            draw();
+          } catch (err) {
+            U.showToast(err.message, 'error');
+          }
+        });
+      });
+    }
+
+    function renderRejectedTab(body, list) {
+      if (list.length === 0) {
+        body.innerHTML = `<div class="panel"><div class="panel-body empty-hint">Không có tài khoản bị từ chối hoặc tạm khóa.</div></div>`;
+        return;
+      }
+      body.innerHTML = `
+        <div class="panel">
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Tài khoản</th><th>Họ tên</th><th>Đơn vị</th><th>Trạng thái</th><th class="text-center">Thao tác</th></tr></thead>
+              <tbody>
+                ${list.map((u) => `
+                  <tr>
+                    <td class="mono fw-600">${U.esc(u.username)}</td>
+                    <td>${U.esc(u.fullName)}</td>
+                    <td>${U.esc(u.unit || '—')}</td>
+                    <td><span class="badge badge-danger">${u.status === 'locked' ? 'Đang bị khóa' : 'Không duyệt'}</span></td>
+                    <td class="text-center">
+                      <button class="btn btn-primary btn-sm btn-reapprove" data-uid="${U.esc(u.id)}">✅ Duyệt / Mở lại</button>
+                      <button class="btn btn-danger-soft btn-sm btn-del2" data-uid="${U.esc(u.id)}">🗑 Xóa</button>
+                    </td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+      body.querySelectorAll('.btn-reapprove').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            users = await setUserStatus(btn.getAttribute('data-uid'), 'approved');
+            U.showToast('Đã phê duyệt / mở khóa tài khoản!', 'success');
+            draw();
+          } catch (err) { U.showToast(err.message, 'error'); }
+        });
+      });
+      body.querySelectorAll('.btn-del2').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          try {
+            users = await deleteUser(btn.getAttribute('data-uid'));
+            U.showToast('Đã xóa tài khoản.');
+            draw();
+          } catch (err) { U.showToast(err.message, 'error'); }
+        });
+      });
+    }
+
+    draw();
+  }
+
+  function openCreateUserModal(onDone) {
+    const U = window.QLKTUtils;
+    const modal = document.getElementById('adminCreateModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    const form = modal.querySelector('#adminCreateForm');
+    form.reset();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        await adminCreateUser({
+          username: form.querySelector('#cuUser').value,
+          fullName: form.querySelector('#cuName').value,
+          unit: form.querySelector('#cuUnit').value,
+          password: form.querySelector('#cuPass').value,
+          role: form.querySelector('#cuRole').value,
+        });
+        modal.classList.add('hidden');
+        U.showToast('Đã tạo và kích hoạt tài khoản thành công!', 'success');
+        if (onDone) onDone();
+      } catch (err) {
+        U.showToast(err.message, 'error');
+      }
+    };
+  }
+
+  function openChangePasswordModal() {
+    const U = window.QLKTUtils;
+    const modal = document.getElementById('changePwModal');
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    const form = modal.querySelector('#changePwForm');
+    form.reset();
+    form.onsubmit = async (e) => {
+      e.preventDefault();
+      const oldP = form.querySelector('#cpOld').value;
+      const newP = form.querySelector('#cpNew').value;
+      const newP2 = form.querySelector('#cpNew2').value;
+      if (newP !== newP2) {
+        U.showToast('Mật khẩu mới nhập lại không khớp.', 'error');
+        return;
+      }
+      try {
+        await changeOwnPassword(oldP, newP);
+        modal.classList.add('hidden');
+        U.showToast('Đổi mật khẩu thành công!', 'success');
+      } catch (err) {
+        U.showToast(err.message, 'error');
+      }
+    };
+  }
+
+  function logout() {
+    clearSession();
+    window.location.reload();
+  }
+
+  return {
+    ROLE_PRESETS,
+    init,
+    getUser,
+    getPendingCount,
+    hasPerm,
+    canAccessView,
+    showAuthGate,
+    renderAdminView,
+    openChangePasswordModal,
+    logout,
+  };
+})();
+
+
 /* === js\app.js === */
 /* =========================================================
    Main Application Controller: Routing, Global Search,
@@ -3896,6 +5148,7 @@ window.QLKT = (function () {
     safety: ['An toàn Lưới điện, Mối nguy, BTS & TĐLL', 'Giám sát giao chéo, 2 nguồn, vi phạm hành lang BTS và tiếp địa lặp lại'],
     assets: ['Tài sản Cố định (Mã TS)', 'Quản lý nguyên giá, khấu hao và giá trị còn lại theo ĐZ/TBA'],
     reports: ['Lịch Báo cáo Kỹ thuật Định kỳ', 'Theo dõi tiến độ thực hiện các báo cáo tuần / tháng / quý'],
+    admin: ['Quản trị Tài khoản & Phân quyền', 'Duyệt đăng ký 1 chạm và phân quyền truy cập theo từng phân hệ'],
   };
 
   let appData = null;
@@ -3950,7 +5203,39 @@ window.QLKT = (function () {
     if (linkEl && appData.meta.sourceUrl) linkEl.href = appData.meta.sourceUrl;
   }
 
+  function applyPermissionsToUI(user) {
+    if (!user || !window.QLKTAuth) return;
+    const preset = window.QLKTAuth.ROLE_PRESETS[user.role] || window.QLKTAuth.ROLE_PRESETS.viewer;
+    const nameEl = document.getElementById('userChipName');
+    const roleEl = document.getElementById('userChipRole');
+    if (nameEl) nameEl.textContent = user.username;
+    if (roleEl) roleEl.textContent = preset.label;
+
+    document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => {
+      const v = btn.getAttribute('data-view');
+      const allowed = window.QLKTAuth.canAccessView(v);
+      btn.classList.toggle('hidden', !allowed);
+    });
+
+    const canSync = window.QLKTAuth.hasPerm('syncSheet');
+    const btnSync = document.getElementById('btnSyncNow');
+    const btnSet = document.getElementById('btnSettings');
+    if (btnSync) btnSync.classList.toggle('hidden', !canSync);
+    if (btnSet) btnSet.classList.toggle('hidden', !canSync);
+
+    const adminBadge = document.getElementById('navAdminBadge');
+    const pending = window.QLKTAuth.getPendingCount();
+    if (adminBadge) {
+      adminBadge.textContent = pending;
+      adminBadge.className = 'nav-badge ' + (pending > 0 ? 'badge-danger' : '');
+    }
+  }
+
   function navigate(view, opts = {}) {
+    if (window.QLKTAuth && !window.QLKTAuth.canAccessView(view)) {
+      window.QLKTUtils.showToast('⛔ Tài khoản của bạn chưa được cấp quyền xem phân hệ này.', 'error');
+      return;
+    }
     currentView = view;
     currentOpts = opts;
     toggleSidebar(false);
@@ -3983,6 +5268,7 @@ window.QLKT = (function () {
       case 'safety': window.QLKTModules.renderSafety(main, appData, opts); break;
       case 'assets': window.QLKTModules.renderAssets(main, appData, opts); break;
       case 'reports': window.QLKTModules.renderReports(main, appData, opts); break;
+      case 'admin': window.QLKTAuth.renderAdminView(main); break;
     }
   }
 
@@ -4116,14 +5402,16 @@ window.QLKT = (function () {
       }
     });
 
-    appData.maTS.forEach((a) => {
-      if (hits.length < 36 && U.norm([a.soThe, a.tenTS, a.tenDZ_TBA].join(' ')).includes(qn)) {
-        pushHit('Mã TS', 'badge-neutral', `${a.soThe} — ${a.tenDZ_TBA || ''}`, a.tenTS, () => {
-          closeGlobalSearch();
-          navigate('assets');
-        });
-      }
-    });
+    if (!window.QLKTAuth || window.QLKTAuth.hasPerm('viewAssets')) {
+      appData.maTS.forEach((a) => {
+        if (hits.length < 36 && U.norm([a.soThe, a.tenTS, a.tenDZ_TBA].join(' ')).includes(qn)) {
+          pushHit('Mã TS', 'badge-neutral', `${a.soThe} — ${a.tenDZ_TBA || ''}`, a.tenTS, () => {
+            closeGlobalSearch();
+            navigate('assets');
+          });
+        }
+      });
+    }
 
     if (hits.length === 0) {
       out.innerHTML = `<div class="empty-hint">Không tìm thấy kết quả nào khớp với "<b>${U.esc(query)}</b>".</div>`;
@@ -4201,41 +5489,57 @@ window.QLKT = (function () {
     document.getElementById('sidebarBackdrop').classList.toggle('open', open);
   }
 
-  function init() {
+  let appInitialized = false;
+
+  function bootSignedInApp(user) {
+    document.getElementById('authGate').classList.add('hidden');
+    document.getElementById('appShell').classList.remove('hidden');
+    applyPermissionsToUI(user);
+
+    if (!appInitialized) {
+      appInitialized = true;
+      appData = loadInitialData();
+      if (!appData) {
+        document.getElementById('mainContent').innerHTML = `<div class="empty-hint">Không tìm thấy dữ liệu snapshot.js.</div>`;
+        return;
+      }
+
+      document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => {
+        btn.addEventListener('click', () => navigate(btn.getAttribute('data-view')));
+      });
+
+      document.getElementById('globalSearchInput').addEventListener('input', (e) => runGlobalSearch(e.target.value));
+      document.addEventListener('keydown', (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          openGlobalSearch();
+        } else if (e.key === 'Escape') {
+          closeGlobalSearch();
+          closeDrawer();
+          closeSettings();
+        }
+      });
+
+      updateSidebarCounts();
+      if (config.autoSync && window.QLKTAuth.hasPerm('syncSheet')) {
+        setTimeout(syncLive, 600);
+      }
+    }
+
+    navigate('dashboard');
+  }
+
+  async function init() {
     loadConfig();
     const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
     applyTheme(savedTheme);
 
-    appData = loadInitialData();
-    if (!appData) {
-      document.getElementById('mainContent').innerHTML = `<div class="empty-hint">Không tìm thấy dữ liệu snapshot.js.</div>`;
+    const user = await window.QLKTAuth.init();
+    if (!user) {
+      window.QLKTAuth.showAuthGate(bootSignedInApp);
       return;
     }
-
-    // Bind nav clicks
-    document.querySelectorAll('#sidebarNav .nav-item').forEach((btn) => {
-      btn.addEventListener('click', () => navigate(btn.getAttribute('data-view')));
-    });
-
-    // Global Search input & keyboard shortcuts
-    document.getElementById('globalSearchInput').addEventListener('input', (e) => runGlobalSearch(e.target.value));
-    document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        openGlobalSearch();
-      } else if (e.key === 'Escape') {
-        closeGlobalSearch();
-        closeDrawer();
-        closeSettings();
-      }
-    });
-
-    updateSidebarCounts();
-    navigate('dashboard');
-
-    if (config.autoSync) {
-      setTimeout(syncLive, 600);
-    }
+    bootSignedInApp(user);
   }
 
   document.addEventListener('DOMContentLoaded', init);

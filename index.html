@@ -3237,7 +3237,7 @@ window.QLKTModules = (function () {
   function renderTuHa(body, data, opts = {}) {
     const U = window.QLKTUtils;
     const canEdit = !window.QLKTAuth || window.QLKTAuth.hasPerm('editCapStatus');
-    const state = { q: '', xa: '', toQL: '', ttvh: opts.statusFilter === 'fault' ? '__FAULT__' : '', page: 1 };
+    const state = { q: '', xa: '', toQL: '', ttvh: opts.statusFilter === 'fault' ? '__FAULT__' : '', sort: 'tba_asc', page: 1 };
     const xas = U.uniqSorted(data.tuBuHA, 'xa');
     const tos = U.uniqSorted(data.tuBuHA, 'toQL');
 
@@ -3262,6 +3262,11 @@ window.QLKTModules = (function () {
             <option value="__FAULT__" ${state.ttvh === '__FAULT__' ? 'selected' : ''}>🚨 Hư hỏng / Đang cắt / Tách VH</option>
             ${ttList.map((v) => `<option value="${U.esc(v)}">${U.esc(v)}</option>`).join('')}
           </select>
+          <select class="select" id="haSort">
+            <option value="tba_asc" selected>🔤 Sắp xếp TBA: A → Z</option>
+            <option value="tba_desc">🔤 Sắp xếp TBA: Z → A</option>
+            <option value="stt_asc">🔢 Theo STT gốc</option>
+          </select>
           <div class="toolbar-spacer"></div>
           ${canEdit ? '<span class="badge badge-info">✏️ Có thể sửa trực tiếp cột Tình trạng VH</span>' : ''}
           <button class="btn btn-secondary btn-sm" id="haExport">⬇ Xuất CSV</button>
@@ -3272,7 +3277,7 @@ window.QLKTModules = (function () {
               <tr>
                 <th>STT</th>
                 <th>Cột</th>
-                <th>TBA</th>
+                <th class="sortable" id="haSortTbaTh" title="Nhấn để đổi chiều sắp xếp A→Z / Z→A">TBA <span id="haSortIcon">▲</span></th>
                 <th class="text-right">Dung lượng tụ (kVAr)</th>
                 <th>Xã</th>
                 <th class="text-center">Tổ QL</th>
@@ -3300,6 +3305,23 @@ window.QLKTModules = (function () {
         if (qn && !U.norm([t.stt, t.tba, t.cot, t.xa, t.toQL, st].join(' ')).includes(qn)) return false;
         return true;
       });
+
+      // Sort according to state.sort (default: TBA alphabetical A -> Z with Vietnamese numeric sorting)
+      if (state.sort === 'tba_asc' || state.sort === 'tba_desc') {
+        const dir = state.sort === 'tba_asc' ? 1 : -1;
+        filtered.sort((a, b) => {
+          const cmp = String(a.tba || '').localeCompare(String(b.tba || ''), 'vi', { numeric: true, sensitivity: 'base' });
+          if (cmp !== 0) return cmp * dir;
+          return String(a.cot || '').localeCompare(String(b.cot || ''), 'vi', { numeric: true });
+        });
+      } else {
+        filtered.sort((a, b) => (Number(a.stt) || 0) - (Number(b.stt) || 0));
+      }
+
+      const sortIcon = body.querySelector('#haSortIcon');
+      if (sortIcon) {
+        sortIcon.textContent = state.sort === 'tba_asc' ? '▲' : state.sort === 'tba_desc' ? '▼' : '↕';
+      }
 
       const sumKvar = filtered.reduce((s, x) => s + (x.dungLuong || 0), 0);
       const okCnt = filtered.filter((x) => {
@@ -3342,6 +3364,13 @@ window.QLKTModules = (function () {
     body.querySelector('#haXa').addEventListener('change', (e) => { state.xa = e.target.value; state.page = 1; refresh(); });
     body.querySelector('#haTo').addEventListener('change', (e) => { state.toQL = e.target.value; state.page = 1; refresh(); });
     body.querySelector('#haTt').addEventListener('change', (e) => { state.ttvh = e.target.value; state.page = 1; refresh(); });
+    body.querySelector('#haSort').addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; refresh(); });
+    body.querySelector('#haSortTbaTh').addEventListener('click', () => {
+      state.sort = state.sort === 'tba_asc' ? 'tba_desc' : 'tba_asc';
+      body.querySelector('#haSort').value = state.sort;
+      state.page = 1;
+      refresh();
+    });
     body.querySelector('#haExport').addEventListener('click', () => {
       U.exportCSV('QLKT_TuBuHaAp.csv', [
         { label: 'STT', key: 'stt' },

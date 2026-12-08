@@ -989,6 +989,142 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
 [data-theme="dark"] .cap-status-select.st-warn { color: #fbbf24; }
 .cap-edit-meta { font-size: 10.5px; color: var(--text-subtle); margin-top: 2px; font-family: var(--font-mono); }
 
+/* Clean Executive Overview Report Layout */
+.ov-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.ov-report-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-bottom: 20px;
+}
+.ov-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.ov-card-head {
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: var(--surface-alt);
+}
+.ov-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.ov-card-icon {
+  width: 30px; height: 30px; border-radius: 8px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--ov-accent, var(--primary));
+  flex-shrink: 0;
+}
+.ov-card-icon svg { width: 17px; height: 17px; display: block; }
+.ov-card-body { padding: 16px 18px; flex: 1; display: flex; flex-direction: column; gap: 12px; }
+
+.ov-mini-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.ov-mini-table th {
+  text-align: left;
+  padding: 7px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+}
+.ov-mini-table td {
+  padding: 8px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.ov-mini-table tr:last-child td { border-bottom: none; }
+.ov-subline { font-size: 11.5px; color: var(--text-subtle); margin-top: 2px; }
+
+.ratio-wrap { display: flex; flex-direction: column; gap: 6px; margin-top: auto; padding-top: 4px; }
+.ratio-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-hover);
+  overflow: hidden;
+  display: flex;
+}
+.ratio-seg { height: 100%; }
+.ratio-legend {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-subtle);
+}
+.ratio-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.ratio-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+.ov-note {
+  background: var(--warn-soft);
+  border: 1px solid rgba(245, 158, 11, 0.3);
+  border-radius: var(--radius-sm);
+  padding: 9px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text);
+}
+.ov-alert-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 18px;
+  font-size: 12.5px;
+}
+.ov-alert-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: filter 0.15s;
+}
+.ov-alert-pill:hover { filter: brightness(0.95); }
+
+@media (max-width: 1180px) {
+  .ov-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ov-report-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 600px) {
+  .ov-kpi-grid { grid-template-columns: 1fr; }
+}
+
 </style>
 </head>
 <body>
@@ -1916,10 +2052,60 @@ window.QLKTSync = (function () {
 
 /* === js\dashboard.js === */
 /* =========================================================
-   Executive Dashboard, Technical Alert Center & Charts
+   Executive Overview Dashboard (Official Grid Report Format)
+   Clean, uncluttered 4-KPI + 2x2 Report Cards + 2 Charts
    ========================================================= */
 window.QLKTDashboard = (function () {
   let chartInstances = [];
+
+  // Official Summary Figures (Báo cáo Hiện trạng Lưới điện ĐL Bình Lục)
+  const REPORT = {
+    dz: {
+      tong: 301.76,
+      v35: {
+        tong: 130.22,
+        dl: { tong: 120.25, trenKhong: 111.04, capNgam: 2.21 },
+        kh: { tong: 9.97, trenKhong: 8.70, capNgam: 1.27 },
+      },
+      v22: {
+        tong: 171.54,
+        dl: { tong: 159.49, trenKhong: 156.97, capNgam: 2.52 },
+        kh: { tong: 7.42, trenKhong: 5.22, capNgam: 2.20 },
+      },
+    },
+    tba: {
+      tongTBA: 465,
+      tongMBA: 472,
+      tongKVA: 167905,
+      dl: { tba: 389, mba: 389, kva: 103580 },
+      kh: { tba: 76, mba: 83, kva: 64325 },
+    },
+    mayCat: {
+      tong: 52,
+      recloser: { tong: 45, v35: { tong: 25, dl: 18, kh: 7 }, v22: { tong: 20, dl: 17, kh: 3 } },
+      lbs: { tong: 7, v35: { tong: 2, dl: 2, kh: 0 }, v22: { tong: 5, dl: 5, kh: 0 } },
+    },
+    tuBu: {
+      ta: {
+        tongBo: 10,
+        tongKvar: 5400,
+        tachBo: 2,
+        tachKvar: 1200,
+        v35: { bo: 7, kvar: 3600, tachBo: 2, tachKvar: 1200 },
+        v22: { bo: 3, kvar: 1800, tachBo: 0, tachKvar: 0 },
+        ghiChuTach:
+          '01 bộ tại cột 49 lộ 373E24.22 bị sét đánh hỏng; 01 bộ tại cột 02 nhánh Độ Việt đã tháo hạ chờ luân chuyển sang cột 07 nhánh Vũ Bản.',
+      },
+      ha: {
+        tongBo: 830,
+        tongKvar: 31890,
+        tachBo: 275,
+        tachKvar: 10800,
+        vhBo: 555,
+        vhKvar: 21090,
+      },
+    },
+  };
 
   function destroyCharts() {
     chartInstances.forEach((c) => {
@@ -1932,240 +2118,348 @@ window.QLKTDashboard = (function () {
     const U = window.QLKTUtils;
     const mbaOverdue = data.mba.filter((m) => U.getMbaKdStatus(m).code === 'overdue');
     const mbaSoon = data.mba.filter((m) => U.getMbaKdStatus(m).code === 'soon');
-
     const rclFault = data.recloser.filter((r) => (r.tinhTrangVH || '').toLowerCase().includes('hỏng'));
-    const rclOverdue = data.recloser.filter((r) => U.getDueStatus(r.keHoachTN, 90).code === 'overdue');
-
     const capOverdue = data.capNgam.filter((c) => U.getDueStatus(c.keHoachTN, 90).code === 'overdue');
-    const capSoon = data.capNgam.filter((c) => U.getDueStatus(c.keHoachTN, 90).code === 'soon');
-
-    const tuHaFault = data.tuBuHA.filter((t) => {
-      const tt = (t.danhGiaTT || '').toLowerCase();
-      return tt.includes('hỏng') || tt.includes('lỗi') || tt.includes('cắt');
-    });
-
-    const alerts = [];
-    if (mbaOverdue.length) {
-      alerts.push({
-        sev: 'critical',
-        icon: U.icon('mba'),
-        title: 'MBA quá hạn kiểm định định kỳ',
-        desc: `Cần lập kế hoạch thí nghiệm, kiểm định gấp cho ${mbaOverdue.length} máy biến áp.`,
-        count: mbaOverdue.length,
-        action: () => window.QLKT.navigate('mba', { kdFilter: 'overdue' }),
-      });
-    }
-    if (capOverdue.length) {
-      alerts.push({
-        sev: 'critical',
-        icon: U.icon('cable'),
-        title: 'Cáp ngầm trung áp quá hạn thí nghiệm',
-        desc: `${capOverdue.length} đoạn cáp ngầm đã quá kế hoạch thí nghiệm (${capSoon.length} đoạn sắp đến hạn).`,
-        count: capOverdue.length,
-        action: () => window.QLKT.navigate('lines', { subtab: 'capNgam' }),
-      });
-    }
-    if (rclFault.length || rclOverdue.length) {
-      alerts.push({
-        sev: 'warning',
-        icon: U.icon('recloser'),
-        title: 'Recloser / LBS hư hỏng hoặc quá hạn thí nghiệm',
-        desc: `${rclFault.length} thiết bị hư hỏng tách VH, ${rclOverdue.length} thiết bị quá hạn kế hoạch thí nghiệm.`,
-        count: rclFault.length + rclOverdue.length,
-        action: () => window.QLKT.navigate('recloser', { statusFilter: 'alert' }),
-      });
-    }
-    if (tuHaFault.length) {
-      alerts.push({
-        sev: 'warning',
-        icon: U.icon('capacitors'),
-        title: 'Tụ bù hạ áp hư hỏng / đang cắt / báo lỗi',
-        desc: `${tuHaFault.length}/${data.tuBuHA.length} bộ tụ hạ áp cần kiểm tra, sửa chữa hoặc thu hồi.`,
-        count: tuHaFault.length,
-        action: () => window.QLKT.navigate('capacitors', { subtab: 'ha', statusFilter: 'fault' }),
-      });
-    }
-    if (mbaSoon.length) {
-      alerts.push({
-        sev: 'info',
-        icon: U.icon('calendar'),
-        title: 'MBA sắp đến hạn kiểm định (≤ 90 ngày)',
-        desc: `${mbaSoon.length} máy biến áp cần chuẩn bị kế hoạch kiểm định trong quý tới.`,
-        count: mbaSoon.length,
-        action: () => window.QLKT.navigate('mba', { kdFilter: 'soon' }),
-      });
-    }
-
     const totalCritical = mbaOverdue.length + capOverdue.length + rclFault.length;
-    return { alerts, totalCritical, mbaOverdue, mbaSoon, rclFault, capOverdue, tuHaFault };
+    return { totalCritical, mbaOverdue, mbaSoon, rclFault, capOverdue };
   }
 
   function render(container, data) {
     destroyCharts();
     const U = window.QLKTUtils;
-    const stats = computeAlerts(data);
+    const st = computeAlerts(data);
+    const R = REPORT;
 
-    const totalKVA = data.mba.reduce((s, x) => s + (Number(x.congSuat) || 0), 0);
-    const mbaCC = data.mba.filter((x) => (x.loaiTram || '').toLowerCase().includes('công cộng')).length;
-    const mbaCD = data.mba.length - mbaCC;
-
-    const totalDzKm = data.dz.feeders.reduce((s, f) => s + (Number(f.tongDZ) || 0), 0);
-    const haTheKm = data.dz.haThe ? data.dz.haThe.tongHaThe || 0 : 0;
-
-    const totalCapCount = data.tuBuTA.length + data.tuBuKH.length + data.tuBuHA.length;
-    const tuHaOk = data.tuBuHA.filter((t) => (t.danhGiaTT || '').toLowerCase().includes('vận hành tốt')).length;
-
-    const rclCQ = data.recloser.filter((x) => (x.capQuang || '').toUpperCase() === 'X').length;
-    const rcl4G = data.recloser.filter((x) => (x.ketNoi4G || '').toUpperCase() === 'X').length;
+    const pct35 = ((R.dz.v35.tong / R.dz.tong) * 100).toFixed(1);
+    const pct22 = (100 - Number(pct35)).toFixed(1);
+    const pctTbaDl = ((R.tba.dl.kva / R.tba.tongKVA) * 100).toFixed(1);
+    const pctTbaKh = (100 - Number(pctTbaDl)).toFixed(1);
+    const pctHaVh = ((R.tuBu.ha.vhBo / R.tuBu.ha.tongBo) * 100).toFixed(1);
+    const pctHaTach = (100 - Number(pctHaVh)).toFixed(1);
 
     container.innerHTML = `
-      <!-- KPI Row -->
-      <section class="kpi-grid">
+      <!-- 1. Top 4 Clean Headline KPIs -->
+      <section class="ov-kpi-grid">
+        <div class="kpi-card" style="--kpi-accent:#d97706" onclick="QLKT.navigate('lines')">
+          <div class="kpi-top"><span class="kpi-label">Đường dây Trung thế</span><span class="kpi-icon">${U.icon('lines')}</span></div>
+          <div class="kpi-value">${U.fmtNum(R.dz.tong, 2)} <span style="font-size:14px;font-weight:600">km</span></div>
+          <div class="kpi-sub">35kV: <b>${U.fmtNum(R.dz.v35.tong, 2)} km</b> · 22kV: <b>${U.fmtNum(R.dz.v22.tong, 2)} km</b></div>
+        </div>
+
         <div class="kpi-card" style="--kpi-accent:#0b5ed7" onclick="QLKT.navigate('mba')">
-          <div class="kpi-top"><span class="kpi-label">Trạm biến áp & MBA</span><span class="kpi-icon">${U.icon('mba')}</span></div>
-          <div class="kpi-value">${U.fmtNum(data.mba.length)}</div>
-          <div class="kpi-sub">
-            <span class="badge badge-info">${U.fmtNum(totalKVA)} kVA</span>
-            <span>${mbaCC} CC · ${mbaCD} CD</span>
-          </div>
+          <div class="kpi-top"><span class="kpi-label">TBA / Máy biến áp</span><span class="kpi-icon">${U.icon('mba')}</span></div>
+          <div class="kpi-value">${R.tba.tongTBA} <span style="font-size:14px;font-weight:600">TBA</span> / ${R.tba.tongMBA} <span style="font-size:14px;font-weight:600">MBA</span></div>
+          <div class="kpi-sub">Tổng công suất: <b class="mono">${U.fmtNum(R.tba.tongKVA)} kVA</b></div>
         </div>
 
         <div class="kpi-card" style="--kpi-accent:#0284c7" onclick="QLKT.navigate('recloser')">
-          <div class="kpi-top"><span class="kpi-label">Recloser & LBS</span><span class="kpi-icon">${U.icon('recloser')}</span></div>
-          <div class="kpi-value">${U.fmtNum(data.recloser.length)}</div>
-          <div class="kpi-sub">
-            <span class="badge badge-success">${rclCQ} Cáp quang</span>
-            <span class="badge badge-info">${rcl4G} 4G</span>
-          </div>
-        </div>
-
-        <div class="kpi-card" style="--kpi-accent:#d97706" onclick="QLKT.navigate('lines')">
-          <div class="kpi-top"><span class="kpi-label">Đường dây & Cáp ngầm</span><span class="kpi-icon">${U.icon('lines')}</span></div>
-          <div class="kpi-value">${U.fmtNum(totalDzKm, 1)} <span style="font-size:13px;font-weight:600">km TT</span></div>
-          <div class="kpi-sub">
-            <span>${U.fmtNum(haTheKm, 1)} km HT</span>
-            <span class="badge badge-neutral">${data.capNgam.length} cáp ngầm</span>
-          </div>
+          <div class="kpi-top"><span class="kpi-label">Máy cắt Recloser & LBS</span><span class="kpi-icon">${U.icon('recloser')}</span></div>
+          <div class="kpi-value">${R.mayCat.tong} <span style="font-size:14px;font-weight:600">máy</span></div>
+          <div class="kpi-sub">Recloser: <b>${R.mayCat.recloser.tong}</b> · LBS: <b>${R.mayCat.lbs.tong}</b></div>
         </div>
 
         <div class="kpi-card" style="--kpi-accent:#059669" onclick="QLKT.navigate('capacitors')">
-          <div class="kpi-top"><span class="kpi-label">Hệ thống Tụ bù</span><span class="kpi-icon">${U.icon('capacitors')}</span></div>
-          <div class="kpi-value">${U.fmtNum(totalCapCount)}</div>
-          <div class="kpi-sub">
-            <span class="badge badge-success">${tuHaOk}/${data.tuBuHA.length} HA tốt</span>
-            <span>${data.tuBuTA.length} TA · ${data.tuBuKH.length} KH</span>
-          </div>
+          <div class="kpi-top"><span class="kpi-label">Hệ thống Tụ bù (TA & HA)</span><span class="kpi-icon">${U.icon('capacitors')}</span></div>
+          <div class="kpi-value">${U.fmtNum(R.tuBu.ta.tongBo + R.tuBu.ha.tongBo)} <span style="font-size:14px;font-weight:600">bộ</span></div>
+          <div class="kpi-sub">Tổng <b>${U.fmtNum(R.tuBu.ta.tongKvar + R.tuBu.ha.tongKvar)} kVAr</b> · Tách VH: <b style="color:var(--danger)">${R.tuBu.ta.tachBo + R.tuBu.ha.tachBo}</b></div>
         </div>
       </section>
 
-      <!-- Top Analytics Row: Alert Center + Feeder Loss Chart -->
-      <section class="grid-dashboard-top">
-        <div class="panel">
-          <div class="panel-header">
-            <h2 class="panel-title">🚨 Trung tâm Cảnh báo Kỹ thuật</h2>
-            <span class="badge badge-danger">${stats.alerts.length} nhóm cần chú ý</span>
-          </div>
-          <div class="panel-body">
-            <div class="alert-list" id="dashboardAlertList"></div>
-          </div>
+      <!-- Compact Single-Line Quick Alerts Strip -->
+      ${st.totalCritical > 0 || st.mbaSoon.length > 0 ? `
+        <div class="ov-alert-strip">
+          <span class="fw-700" style="color:var(--text-muted)">Cần lưu ý:</span>
+          ${st.mbaOverdue.length ? `<button class="ov-alert-pill badge-danger" onclick="QLKT.navigate('mba', {kdFilter:'overdue'})">● ${st.mbaOverdue.length} MBA quá hạn KĐ</button>` : ''}
+          ${st.capOverdue.length ? `<button class="ov-alert-pill badge-danger" onclick="QLKT.navigate('lines', {subtab:'capNgam'})">● ${st.capOverdue.length} Cáp ngầm quá hạn TN</button>` : ''}
+          ${st.rclFault.length ? `<button class="ov-alert-pill badge-warn" onclick="QLKT.navigate('recloser', {statusFilter:'alert'})">● ${st.rclFault.length} Recloser hư hỏng</button>` : ''}
+          <button class="ov-alert-pill badge-warn" onclick="QLKT.navigate('capacitors', {subtab:'ta'})">● 2 bộ Tụ TA tách VH (1.200 kVAr)</button>
+          <button class="ov-alert-pill badge-warn" onclick="QLKT.navigate('capacitors', {subtab:'ha', statusFilter:'fault'})">● 275 bộ Tụ HA tách VH (10.800 kVAr)</button>
         </div>
+      ` : ''}
 
-        <div class="panel">
-          <div class="panel-header">
-            <h2 class="panel-title">📉 Tổn thất Điện năng theo Lộ (%)</h2>
-            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('lines')">Xem bảng ĐZ →</button>
+      <!-- 2. Main 2x2 Official Report Summary Cards (a, b, c, d) -->
+      <section class="ov-report-grid">
+        <!-- a. Đường dây trung thế -->
+        <article class="ov-card" style="--ov-accent:#d97706">
+          <div class="ov-card-head">
+            <h2 class="ov-card-title">
+              <span class="ov-card-icon">${U.icon('lines')}</span>
+              <span>a. Đường dây Trung thế — ${U.fmtNum(R.dz.tong, 2)} km</span>
+            </h2>
+            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('lines')">Chi tiết →</button>
           </div>
-          <div class="panel-body">
-            <div class="chart-box"><canvas id="chartFeederLoss"></canvas></div>
+          <div class="ov-card-body">
+            <table class="ov-mini-table">
+              <thead>
+                <tr>
+                  <th>Cấp ĐA / Tài sản</th>
+                  <th class="text-right">Tổng (km)</th>
+                  <th class="text-right">Trên không</th>
+                  <th class="text-right">Cáp ngầm</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="fw-700">Đường dây 35 kV</td>
+                  <td class="text-right mono fw-700">${U.fmtNum(R.dz.v35.tong, 2)}</td>
+                  <td class="text-right mono text-muted">—</td>
+                  <td class="text-right mono text-muted">—</td>
+                </tr>
+                <tr>
+                  <td style="padding-left:18px">• Tài sản Ngành điện (ĐL)</td>
+                  <td class="text-right mono fw-600">${U.fmtNum(R.dz.v35.dl.tong, 2)}</td>
+                  <td class="text-right mono">${U.fmtNum(R.dz.v35.dl.trenKhong, 2)}</td>
+                  <td class="text-right mono">${U.fmtNum(R.dz.v35.dl.capNgam, 2)}</td>
+                </tr>
+                <tr>
+                  <td style="padding-left:18px">• Tài sản Khách hàng (KH)</td>
+                  <td class="text-right mono fw-600">${U.fmtNum(R.dz.v35.kh.tong, 2)}</td>
+                  <td class="text-right mono">${U.fmtNum(R.dz.v35.kh.trenKhong, 2)}</td>
+                  <td class="text-right mono">${U.fmtNum(R.dz.v35.kh.capNgam, 2)}</td>
+                </tr>
+                <tr>
+                  <td class="fw-700">Đường dây 22 kV</td>
+                  <td class="text-right mono fw-700">${U.fmtNum(R.dz.v22.tong, 2)}</td>
+                  <td class="text-right mono text-muted">—</td>
+                  <td class="text-right mono text-muted">—</td>
+                </tr>
+                <tr>
+                  <td style="padding-left:18px">• Tài sản Ngành điện (ĐL)</td>
+                  <td class="text-right mono fw-600">${U.fmtNum(R.dz.v22.dl.tong, 2)}</td>
+                  <td class="text-right mono">${U.fmtNum(R.dz.v22.dl.trenKhong, 2)}</td>
+                  <td class="text-right mono">${U.fmtNum(R.dz.v22.dl.capNgam, 2)}</td>
+                </tr>
+                <tr>
+                  <td style="padding-left:18px">• Tài sản Khách hàng (KH)</td>
+                  <td class="text-right mono fw-600">${U.fmtNum(R.dz.v22.kh.tong, 2)}</td>
+                  <td class="text-right mono">${U.fmtNum(R.dz.v22.kh.trenKhong, 2)}</td>
+                  <td class="text-right mono">${U.fmtNum(R.dz.v22.kh.capNgam, 2)}</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="ratio-wrap">
+              <div class="ratio-bar">
+                <div class="ratio-seg" style="width:${pct35}%;background:#d97706"></div>
+                <div class="ratio-seg" style="width:${pct22}%;background:#0284c7"></div>
+              </div>
+              <div class="ratio-legend">
+                <span><i class="ratio-dot" style="background:#d97706"></i> 35 kV: ${pct35}% (${U.fmtNum(R.dz.v35.tong, 2)} km)</span>
+                <span><i class="ratio-dot" style="background:#0284c7"></i> 22 kV: ${pct22}% (${U.fmtNum(R.dz.v22.tong, 2)} km)</span>
+              </div>
+            </div>
           </div>
-        </div>
+        </article>
+
+        <!-- b. Trạm biến áp & MBA -->
+        <article class="ov-card" style="--ov-accent:#0b5ed7">
+          <div class="ov-card-head">
+            <h2 class="ov-card-title">
+              <span class="ov-card-icon">${U.icon('mba')}</span>
+              <span>b. Trạm Biến Áp — ${R.tba.tongTBA} TBA / ${R.tba.tongMBA} MBA</span>
+            </h2>
+            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('mba')">Chi tiết →</button>
+          </div>
+          <div class="ov-card-body">
+            <table class="ov-mini-table">
+              <thead>
+                <tr>
+                  <th>Phân loại tài sản</th>
+                  <th class="text-right">Số TBA</th>
+                  <th class="text-right">Số MBA</th>
+                  <th class="text-right">Tổng công suất</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="fw-600">Tài sản Ngành điện (ĐL)</td>
+                  <td class="text-right mono fw-600">${R.tba.dl.tba}</td>
+                  <td class="text-right mono fw-600">${R.tba.dl.mba}</td>
+                  <td class="text-right mono fw-700" style="color:var(--primary)">${U.fmtNum(R.tba.dl.kva)} kVA</td>
+                </tr>
+                <tr>
+                  <td class="fw-600">Tài sản Khách hàng (KH)</td>
+                  <td class="text-right mono fw-600">${R.tba.kh.tba}</td>
+                  <td class="text-right mono fw-600">${R.tba.kh.mba}</td>
+                  <td class="text-right mono fw-700">${U.fmtNum(R.tba.kh.kva)} kVA</td>
+                </tr>
+                <tr style="background:var(--surface-alt)">
+                  <td class="fw-700">Tổng toàn đơn vị</td>
+                  <td class="text-right mono fw-700">${R.tba.tongTBA}</td>
+                  <td class="text-right mono fw-700">${R.tba.tongMBA}</td>
+                  <td class="text-right mono fw-700">${U.fmtNum(R.tba.tongKVA)} kVA</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="ratio-wrap">
+              <div class="ratio-bar">
+                <div class="ratio-seg" style="width:${pctTbaDl}%;background:#0b5ed7"></div>
+                <div class="ratio-seg" style="width:${pctTbaKh}%;background:#6366f1"></div>
+              </div>
+              <div class="ratio-legend">
+                <span><i class="ratio-dot" style="background:#0b5ed7"></i> Công suất ĐL: ${pctTbaDl}% (${U.fmtNum(R.tba.dl.kva)} kVA)</span>
+                <span><i class="ratio-dot" style="background:#6366f1"></i> Công suất KH: ${pctTbaKh}% (${U.fmtNum(R.tba.kh.kva)} kVA)</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- c. Máy cắt (Recloser & LBS) -->
+        <article class="ov-card" style="--ov-accent:#0284c7">
+          <div class="ov-card-head">
+            <h2 class="ov-card-title">
+              <span class="ov-card-icon">${U.icon('recloser')}</span>
+              <span>c. Máy cắt — Tổng ${R.mayCat.tong} máy</span>
+            </h2>
+            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('recloser')">Chi tiết →</button>
+          </div>
+          <div class="ov-card-body">
+            <table class="ov-mini-table">
+              <thead>
+                <tr>
+                  <th>Loại thiết bị</th>
+                  <th class="text-center">Cấp 35 kV</th>
+                  <th class="text-center">Cấp 22 kV</th>
+                  <th class="text-right">Tổng cộng</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>
+                    <span class="badge badge-info">Recloser</span>
+                  </td>
+                  <td class="text-center">
+                    <div class="mono fw-700">${R.mayCat.recloser.v35.tong} máy</div>
+                    <div class="ov-subline">ĐL: ${R.mayCat.recloser.v35.dl} · KH: ${R.mayCat.recloser.v35.kh}</div>
+                  </td>
+                  <td class="text-center">
+                    <div class="mono fw-700">${R.mayCat.recloser.v22.tong} máy</div>
+                    <div class="ov-subline">ĐL: ${R.mayCat.recloser.v22.dl} · KH: ${R.mayCat.recloser.v22.kh}</div>
+                  </td>
+                  <td class="text-right mono fw-700">${R.mayCat.recloser.tong} máy</td>
+                </tr>
+                <tr>
+                  <td>
+                    <span class="badge badge-purple">LBS</span>
+                  </td>
+                  <td class="text-center">
+                    <div class="mono fw-700">${R.mayCat.lbs.v35.tong} máy</div>
+                    <div class="ov-subline">ĐL: ${R.mayCat.lbs.v35.dl}</div>
+                  </td>
+                  <td class="text-center">
+                    <div class="mono fw-700">${R.mayCat.lbs.v22.tong} máy</div>
+                    <div class="ov-subline">ĐL: ${R.mayCat.lbs.v22.dl}</div>
+                  </td>
+                  <td class="text-right mono fw-700">${R.mayCat.lbs.tong} máy</td>
+                </tr>
+                <tr style="background:var(--surface-alt)">
+                  <td class="fw-700">Tổng máy cắt</td>
+                  <td class="text-center mono fw-700">${R.mayCat.recloser.v35.tong + R.mayCat.lbs.v35.tong} máy</td>
+                  <td class="text-center mono fw-700">${R.mayCat.recloser.v22.tong + R.mayCat.lbs.v22.tong} máy</td>
+                  <td class="text-right mono fw-700">${R.mayCat.tong} máy</td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="ratio-wrap">
+              <div class="ratio-bar">
+                <div class="ratio-seg" style="width:${((42 / 52) * 100).toFixed(1)}%;background:#0284c7"></div>
+                <div class="ratio-seg" style="width:${((10 / 52) * 100).toFixed(1)}%;background:#94a3b8"></div>
+              </div>
+              <div class="ratio-legend">
+                <span><i class="ratio-dot" style="background:#0284c7"></i> Tài sản ĐL: 42 máy (35 Recloser + 7 LBS)</span>
+                <span><i class="ratio-dot" style="background:#94a3b8"></i> Tài sản KH: 10 Recloser</span>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- d. Hệ thống Tụ bù Trung áp & Hạ áp -->
+        <article class="ov-card" style="--ov-accent:#059669">
+          <div class="ov-card-head">
+            <h2 class="ov-card-title">
+              <span class="ov-card-icon">${U.icon('capacitors')}</span>
+              <span>d. Hệ thống Tụ bù Trung áp & Hạ áp</span>
+            </h2>
+            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('capacitors')">Chi tiết →</button>
+          </div>
+          <div class="ov-card-body">
+            <table class="ov-mini-table">
+              <thead>
+                <tr>
+                  <th>Nhóm Tụ bù</th>
+                  <th class="text-right">Tổng số</th>
+                  <th class="text-right">Dung lượng</th>
+                  <th class="text-right">Tách khỏi VH</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="fw-700">Tụ bù Trung áp</td>
+                  <td class="text-right mono fw-700">${R.tuBu.ta.tongBo} bộ</td>
+                  <td class="text-right mono fw-700">${U.fmtNum(R.tuBu.ta.tongKvar)} kVAr</td>
+                  <td class="text-right"><span class="badge badge-danger">${R.tuBu.ta.tachBo} bộ (${U.fmtNum(R.tuBu.ta.tachKvar)} kVAr)</span></td>
+                </tr>
+                <tr>
+                  <td style="padding-left:18px">• Cấp 35 kV</td>
+                  <td class="text-right mono">${R.tuBu.ta.v35.bo} bộ</td>
+                  <td class="text-right mono">${U.fmtNum(R.tuBu.ta.v35.kvar)} kVAr</td>
+                  <td class="text-right mono" style="color:var(--danger)">${R.tuBu.ta.v35.tachBo} bộ (${U.fmtNum(R.tuBu.ta.v35.tachKvar)})</td>
+                </tr>
+                <tr>
+                  <td style="padding-left:18px">• Cấp 22 kV</td>
+                  <td class="text-right mono">${R.tuBu.ta.v22.bo} bộ</td>
+                  <td class="text-right mono">${U.fmtNum(R.tuBu.ta.v22.kvar)} kVAr</td>
+                  <td class="text-right"><span class="badge badge-success">VHBT</span></td>
+                </tr>
+                <tr>
+                  <td class="fw-700">Tụ bù Hạ áp</td>
+                  <td class="text-right mono fw-700">${U.fmtNum(R.tuBu.ha.tongBo)} bộ</td>
+                  <td class="text-right mono fw-700">${U.fmtNum(R.tuBu.ha.tongKvar)} kVAr</td>
+                  <td class="text-right"><span class="badge badge-warn">${R.tuBu.ha.tachBo} bộ (${U.fmtNum(R.tuBu.ha.tachKvar)} kVAr)</span></td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div class="ov-note">
+              <b>Chi tiết 2 bộ Tụ TA tách khỏi VH (35 kV):</b> ${U.esc(R.tuBu.ta.ghiChuTach)}
+            </div>
+
+            <div class="ratio-wrap">
+              <div class="ratio-bar">
+                <div class="ratio-seg" style="width:${pctHaVh}%;background:#10b981"></div>
+                <div class="ratio-seg" style="width:${pctHaTach}%;background:#f59e0b"></div>
+              </div>
+              <div class="ratio-legend">
+                <span><i class="ratio-dot" style="background:#10b981"></i> Tụ HA đang VH: ${R.tuBu.ha.vhBo} bộ (${pctHaVh}%)</span>
+                <span><i class="ratio-dot" style="background:#f59e0b"></i> Tụ HA tách VH: ${R.tuBu.ha.tachBo} bộ (${pctHaTach}%)</span>
+              </div>
+            </div>
+          </div>
+        </article>
       </section>
 
-      <!-- Second Analytics Row -->
+      <!-- 3. Bottom Clean 2-Chart Row -->
       <section class="grid-2">
-        <div class="panel">
+        <div class="panel" style="margin-bottom:0">
           <div class="panel-header">
-            <h2 class="panel-title">⚡ Phân bố TBA & Tổng Công suất (MVA) theo Lộ</h2>
-            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('mba')">Chi tiết MBA →</button>
+            <h2 class="panel-title">Phân bố TBA & Công suất (MVA) theo Lộ</h2>
+            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('mba')">Xem TBA →</button>
           </div>
           <div class="panel-body">
-            <div class="chart-box"><canvas id="chartMbaByFeeder"></canvas></div>
+            <div class="chart-box-sm"><canvas id="chartMbaByFeeder"></canvas></div>
           </div>
         </div>
 
-        <div class="panel">
+        <div class="panel" style="margin-bottom:0">
           <div class="panel-header">
-            <h2 class="panel-title">🔋 Đánh giá Tình trạng Tụ bù Hạ áp (${data.tuBuHA.length} bộ)</h2>
-            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('capacitors', {subtab:'ha'})">Chi tiết Tụ bù →</button>
+            <h2 class="panel-title">Tổn thất Điện năng theo Lộ — Nemo vs Thực (%)</h2>
+            <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('lines')">Xem ĐZ →</button>
           </div>
           <div class="panel-body">
-            <div class="chart-box"><canvas id="chartCapHealth"></canvas></div>
+            <div class="chart-box-sm"><canvas id="chartFeederLoss"></canvas></div>
           </div>
-        </div>
-      </section>
-
-      <!-- Quick Feeder Table -->
-      <section class="panel">
-        <div class="panel-header">
-          <h2 class="panel-title">🗼 Tóm tắt nhanh các Lộ Đường dây Trung thế</h2>
-          <button class="btn btn-ghost btn-sm" onclick="QLKT.navigate('lines')">Xem chi tiết ĐZ & Cáp ngầm →</button>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Lộ đường dây</th>
-                <th class="text-right">Tổng (km)</th>
-                <th class="text-right">Trục chính</th>
-                <th class="text-right">Nhánh rẽ</th>
-                <th class="text-right">Số MBA</th>
-                <th class="text-right">TT Nemo</th>
-                <th class="text-right">TT Thực</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${data.dz.feeders
-                .filter((f) => f.tongDZ > 0 || f.tongMBA > 0)
-                .map((f) => {
-                  const cls = f.ttThucPct >= 2.5 ? 'badge-danger' : f.ttThucPct >= 2.0 ? 'badge-warn' : 'badge-success';
-                  return `
-                    <tr class="clickable" onclick="QLKT.navigate('mba', {loFilter: '${U.esc(f.tenLo)}'})">
-                      <td class="fw-600 mono">${U.esc(f.tenLo)}</td>
-                      <td class="text-right mono fw-600">${U.fmtNum(f.tongDZ, 2)}</td>
-                      <td class="text-right mono">${U.fmtNum(f.trucChinh, 2)}</td>
-                      <td class="text-right mono">${U.fmtNum(f.nhanhRe, 2)}</td>
-                      <td class="text-right mono">${U.fmtNum(f.tongMBA)}</td>
-                      <td class="text-right mono">${f.ttNemoPct ? U.fmtNum(f.ttNemoPct, 2) + '%' : '-'}</td>
-                      <td class="text-right"><span class="badge ${cls}">${f.ttThucPct ? U.fmtNum(f.ttThucPct, 2) + '%' : '-'}</span></td>
-                    </tr>
-                  `;
-                })
-                .join('')}
-            </tbody>
-          </table>
         </div>
       </section>
     `;
-
-    const alertList = container.querySelector('#dashboardAlertList');
-    if (stats.alerts.length === 0) {
-      alertList.innerHTML = `<div class="empty-hint">✅ Tuyệt vời! Không phát hiện cảnh báo quá hạn hoặc hư hỏng thiết bị.</div>`;
-    } else {
-      stats.alerts.forEach((al) => {
-        const el = document.createElement('div');
-        el.className = 'alert-item';
-        el.innerHTML = `
-          <div class="alert-sev ${al.sev}">${al.icon}</div>
-          <div class="alert-body">
-            <div class="alert-title">${U.esc(al.title)}</div>
-            <div class="alert-desc">${U.esc(al.desc)}</div>
-          </div>
-          <div class="alert-count ${al.sev}">${U.fmtNum(al.count)}</div>
-        `;
-        el.addEventListener('click', al.action);
-        alertList.appendChild(el);
-      });
-    }
 
     renderCharts(data);
   }
@@ -2176,7 +2470,59 @@ window.QLKTDashboard = (function () {
     const textColor = isDark ? '#cbd5e1' : '#475569';
     const gridColor = isDark ? 'rgba(148,163,184,0.12)' : 'rgba(15,23,42,0.07)';
 
-    // 1. Feeder Loss Chart
+    // 1. MBA count & Capacity (MVA) by Feeder
+    const feederMap = {};
+    data.mba.forEach((m) => {
+      const k = (m.loCapDien || 'Khác').trim();
+      if (!feederMap[k]) feederMap[k] = { count: 0, kva: 0 };
+      feederMap[k].count++;
+      feederMap[k].kva += Number(m.congSuat) || 0;
+    });
+    const feederEntries = Object.entries(feederMap)
+      .sort((a, b) => b[1].count - a[1].count)
+      .slice(0, 10);
+
+    const ctx2 = document.getElementById('chartMbaByFeeder');
+    if (ctx2) {
+      chartInstances.push(
+        new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: feederEntries.map((e) => e[0]),
+            datasets: [
+              {
+                label: 'Số TBA',
+                data: feederEntries.map((e) => e[1].count),
+                backgroundColor: 'rgba(11, 94, 215, 0.82)',
+                borderRadius: 5,
+                yAxisID: 'y',
+              },
+              {
+                label: 'Công suất (MVA)',
+                data: feederEntries.map((e) => +(e[1].kva / 1000).toFixed(2)),
+                type: 'line',
+                borderColor: '#f59e0b',
+                backgroundColor: '#f59e0b',
+                tension: 0.3,
+                yAxisID: 'y1',
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: textColor } } },
+            scales: {
+              x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
+              y: { position: 'left', ticks: { color: textColor }, grid: { color: gridColor } },
+              y1: { position: 'right', ticks: { color: '#f59e0b' }, grid: { drawOnChartArea: false } },
+            },
+          },
+        })
+      );
+    }
+
+    // 2. Feeder Loss Chart
     const lossFeeders = data.dz.feeders.filter((f) => f.ttNemoPct > 0 || f.ttThucPct > 0);
     const ctx1 = document.getElementById('chartFeederLoss');
     if (ctx1) {
@@ -2213,102 +2559,6 @@ window.QLKTDashboard = (function () {
                 grid: { color: gridColor },
                 beginAtZero: true,
               },
-            },
-          },
-        })
-      );
-    }
-
-    // 2. MBA count & Capacity (MVA) by Feeder
-    const feederMap = {};
-    data.mba.forEach((m) => {
-      const k = (m.loCapDien || 'Khác').trim();
-      if (!feederMap[k]) feederMap[k] = { count: 0, kva: 0 };
-      feederMap[k].count++;
-      feederMap[k].kva += Number(m.congSuat) || 0;
-    });
-    const feederEntries = Object.entries(feederMap)
-      .sort((a, b) => b[1].count - a[1].count)
-      .slice(0, 12);
-
-    const ctx2 = document.getElementById('chartMbaByFeeder');
-    if (ctx2) {
-      chartInstances.push(
-        new Chart(ctx2, {
-          type: 'bar',
-          data: {
-            labels: feederEntries.map((e) => e[0]),
-            datasets: [
-              {
-                label: 'Số TBA',
-                data: feederEntries.map((e) => e[1].count),
-                backgroundColor: 'rgba(11, 94, 215, 0.82)',
-                borderRadius: 5,
-                yAxisID: 'y',
-              },
-              {
-                label: 'Tổng Công suất (MVA)',
-                data: feederEntries.map((e) => +(e[1].kva / 1000).toFixed(2)),
-                type: 'line',
-                borderColor: '#f59e0b',
-                backgroundColor: '#f59e0b',
-                tension: 0.3,
-                yAxisID: 'y1',
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: textColor } } },
-            scales: {
-              x: { ticks: { color: textColor, font: { size: 11 } }, grid: { display: false } },
-              y: { position: 'left', ticks: { color: textColor }, grid: { color: gridColor }, title: { display: true, text: 'Số TBA', color: textColor } },
-              y1: { position: 'right', ticks: { color: '#f59e0b' }, grid: { drawOnChartArea: false }, title: { display: true, text: 'MVA', color: '#f59e0b' } },
-            },
-          },
-        })
-      );
-    }
-
-    // 3. Capacitor HA Health Doughnut
-    const capCounts = {};
-    data.tuBuHA.forEach((t) => {
-      const k = (t.danhGiaTT || 'Chưa đánh giá').trim();
-      capCounts[k] = (capCounts[k] || 0) + 1;
-    });
-    const capLabels = Object.keys(capCounts);
-    const palette = ['#10b981', '#ef4444', '#f59e0b', '#fb923c', '#0ea5e9', '#8b5cf6', '#94a3b8'];
-    const ctx3 = document.getElementById('chartCapHealth');
-    if (ctx3) {
-      chartInstances.push(
-        new Chart(ctx3, {
-          type: 'doughnut',
-          data: {
-            labels: capLabels,
-            datasets: [
-              {
-                data: capLabels.map((l) => capCounts[l]),
-                backgroundColor: capLabels.map((l, i) => {
-                  const low = l.toLowerCase();
-                  if (low.includes('vận hành tốt')) return '#10b981';
-                  if (low.includes('thay thế')) return '#ef4444';
-                  if (low.includes('nem')) return '#f59e0b';
-                  if (low.includes('khắc phục')) return '#fb923c';
-                  if (low.includes('báo lỗi')) return '#8b5cf6';
-                  return palette[i % palette.length];
-                }),
-                borderWidth: 2,
-                borderColor: isDark ? '#111827' : '#ffffff',
-              },
-            ],
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '58%',
-            plugins: {
-              legend: { position: 'right', labels: { color: textColor, boxWidth: 12, font: { size: 11.5 } } },
             },
           },
         })

@@ -972,6 +972,23 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
   .user-chip-info { display: none; }
 }
 
+/* Inline Editable Capacitor Status Select */
+.cap-status-select {
+  height: 30px;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 0 8px;
+  min-width: 145px;
+  border-radius: 7px;
+}
+.cap-status-select.st-ok { border-color: rgba(16,185,129,0.5); color: #047857; background: var(--success-soft); }
+.cap-status-select.st-danger { border-color: rgba(239,68,68,0.55); color: #dc2626; background: var(--danger-soft); }
+.cap-status-select.st-warn { border-color: rgba(245,158,11,0.55); color: #b45309; background: var(--warn-soft); }
+[data-theme="dark"] .cap-status-select.st-ok { color: #34d399; }
+[data-theme="dark"] .cap-status-select.st-danger { color: #f87171; }
+[data-theme="dark"] .cap-status-select.st-warn { color: #fbbf24; }
+.cap-edit-meta { font-size: 10.5px; color: var(--text-subtle); margin-top: 2px; font-family: var(--font-mono); }
+
 </style>
 </head>
 <body>
@@ -1709,7 +1726,7 @@ window.QLKTSync = (function () {
       data.capNgam = smartMerge(list, data.capNgam, (x) => x.maDoanCap || x.tenDoanCap);
     }
 
-    // 5. Tụ Bù HA
+    // 5. Tụ Bù HA (use col 12 "Tình trạng vận hành" as primary status, fallback to col 4)
     if (tables['Tụ Bù HA']) {
       const rows = parseTableRows(tables['Tụ Bù HA']);
       const list = [];
@@ -1717,36 +1734,47 @@ window.QLKTSync = (function () {
         const r = rows[i];
         const tba = cellStr(r, 2);
         if (!tba) continue;
+        const ttCol12 = cellStr(r, 12);
+        const ttCol4 = cellStr(r, 4);
         list.push({
           stt: cellStr(r, 0), cot: cellStr(r, 1), tba, dungLuong: cellNum(r, 3),
-          tinhTrangVH: cellStr(r, 4), tinhTrangTB: cellStr(r, 5), loi: cellStr(r, 6),
+          tinhTrangVH: ttCol12 || ttCol4, tinhTrangTB: cellStr(r, 5), loi: cellStr(r, 6),
           ghiChu1: cellStr(r, 7), xa: cellStr(r, 8), toQL: cellStr(r, 9),
-          danhGiaTT: cellStr(r, 10), danhGiaTH: cellStr(r, 11), ghiChu2: cellStr(r, 12),
+          danhGiaTT: cellStr(r, 10), danhGiaTH: cellStr(r, 11), ghiChu2: ttCol12,
         });
       }
       data.tuBuHA = smartMerge(list, data.tuBuHA, (x) => x.stt + '|' + x.tba + '|' + x.cot);
     }
 
-    // 6. Tụ Bù TA
+    // 6. Tụ Bù TA (supports newly inserted col 10 "Tình trạng vận hành" & kVAR units)
     if (tables['Tụ Bù TA']) {
       const rows = parseTableRows(tables['Tụ Bù TA']);
+      const hdr4 = rows[3];
+      const hasCol10Status = hdr4 && cellStr(hdr4, 10).toLowerCase().includes('tình trạng');
+      const sh = hasCol10Status ? 1 : 0;
       const list = [];
       for (let i = 4; i < rows.length; i++) {
         const r = rows[i];
-        const duongDay = cellStr(r, 1), viTri = cellStr(r, 3) || cellStr(r, 2);
-        if (!duongDay && !viTri) continue;
+        const duongDay = cellStr(r, 1), tenTB = cellStr(r, 2), viTri = cellStr(r, 3) || tenTB;
+        if (!duongDay && !tenTB) continue;
         if ((cellStr(r, 0) + duongDay).toLowerCase().includes('tổng')) continue;
+        let dlBinh = cellNum(r, 6);
+        let tongDL = cellNum(r, 7);
+        // Normalize legacy MVAR (e.g. 0.2 / 0.6) to kVAR (200 / 600) if needed
+        if (dlBinh > 0 && dlBinh < 10) dlBinh = Math.round(dlBinh * 1000);
+        if (tongDL > 0 && tongDL < 10) tongDL = Math.round(tongDL * 1000);
         list.push({
-          stt: cellStr(r, 0), duongDay, tenThietBi: cellStr(r, 2), viTri,
-          soBoVH: cellNum(r, 4), soBinhVH: cellNum(r, 5), dungLuongBinh: cellNum(r, 6),
-          tongDungLuong: cellNum(r, 7) || cellNum(r, 22), cbm: cellStr(r, 8), ngayVH: cellStr(r, 9),
-          soBoHong: cellNum(r, 10), soBoTach: cellNum(r, 15),
-          kieuBu: cellStr(r, 23) || cellStr(r, 24) || 'Cố định',
-          thongSo: cellStr(r, 25), duAn: cellStr(r, 27), tinhTrangTu: cellStr(r, 28),
-          lyDoLoai: cellStr(r, 40), ghiChu: cellStr(r, 41),
+          stt: cellStr(r, 0), duongDay, tenThietBi: tenTB || viTri, viTri,
+          soBoVH: cellNum(r, 4), soBinhVH: cellNum(r, 5), dungLuongBinh: dlBinh,
+          tongDungLuong: tongDL, cbm: cellStr(r, 8), ngayVH: cellStr(r, 9),
+          tinhTrangVH: hasCol10Status ? (cellStr(r, 10) || 'VHBT') : 'VHBT',
+          soBoHong: cellNum(r, 10 + sh), soBoTach: cellNum(r, 15 + sh),
+          kieuBu: cellStr(r, 23 + sh) || cellStr(r, 24 + sh) || 'Cố định',
+          thongSo: cellStr(r, 25 + sh), duAn: cellStr(r, 27 + sh), tinhTrangTu: cellStr(r, 28 + sh),
+          lyDoLoai: cellStr(r, 40 + sh), ghiChu: cellStr(r, 41 + sh),
         });
       }
-      data.tuBuTA = smartMerge(list, data.tuBuTA, (x) => x.duongDay + '|' + x.viTri);
+      data.tuBuTA = smartMerge(list, data.tuBuTA, (x) => x.duongDay + '|' + x.tenThietBi);
     }
 
     // 7. Mối nguy TT
@@ -3133,37 +3161,122 @@ window.QLKTModules = (function () {
     draw();
   }
 
+  const CAP_STATUS_PRESETS = [
+    'VHBT',
+    'Tách khỏi VH',
+    'Đang cắt',
+    'Hư hỏng',
+    'Đang sửa chữa',
+    'Đã tháo thu hồi',
+  ];
+
+  function capStatusClass(val) {
+    const low = String(val || '').toLowerCase();
+    if (!low) return 'st-neutral';
+    if (low === 'vhbt' || low.includes('bình thường') || low.includes('tốt')) return 'st-ok';
+    if (low.includes('hỏng') || low.includes('tách') || low.includes('lỗi')) return 'st-danger';
+    return 'st-warn';
+  }
+
+  function renderCapStatusControl(capKey, currentVal, overrideMeta, canEdit) {
+    const U = window.QLKTUtils;
+    const cls = capStatusClass(currentVal);
+    const metaHtml = overrideMeta
+      ? `<div class="cap-edit-meta">✎ ${U.esc(overrideMeta.updatedBy || '')}</div>`
+      : '';
+    if (!canEdit) {
+      const badgeCls = cls === 'st-ok' ? 'badge-success' : cls === 'st-danger' ? 'badge-danger' : cls === 'st-warn' ? 'badge-warn' : 'badge-neutral';
+      return `<span class="badge ${badgeCls}">${U.esc(currentVal || '—')}</span>${metaHtml}`;
+    }
+    const opts = [...CAP_STATUS_PRESETS];
+    if (currentVal && !opts.includes(currentVal)) opts.unshift(currentVal);
+    return `
+      <select class="select cap-status-select ${cls}" data-capkey="${U.esc(capKey)}" data-prev="${U.esc(currentVal || '')}">
+        ${!currentVal ? '<option value="">— Chọn —</option>' : ''}
+        ${opts.map((o) => `<option value="${U.esc(o)}" ${o === currentVal ? 'selected' : ''}>${U.esc(o)}</option>`).join('')}
+        <option value="__CUSTOM__">✏️ Nhập nội dung khác...</option>
+      </select>
+      ${metaHtml}
+    `;
+  }
+
+  function bindCapStatusEditors(rootEl, onUpdated) {
+    const U = window.QLKTUtils;
+    rootEl.querySelectorAll('.cap-status-select').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        const key = sel.getAttribute('data-capkey');
+        const prev = sel.getAttribute('data-prev') || '';
+        let nextVal = sel.value;
+        if (nextVal === '__CUSTOM__') {
+          const typed = window.prompt('Nhập Tình trạng vận hành mới:', prev);
+          if (typed === null || typed.trim() === '') {
+            sel.value = prev;
+            return;
+          }
+          nextVal = typed.trim();
+        }
+        sel.disabled = true;
+        try {
+          const res = await window.QLKTAuth.saveCapOverride(key, nextVal);
+          U.showToast(
+            res.cloud
+              ? `Đã lưu Cloud: "${nextVal}" (đồng bộ mọi thiết bị)`
+              : `Đã cập nhật Tình trạng VH: "${nextVal}"`,
+            'success'
+          );
+          if (onUpdated) onUpdated();
+        } catch (err) {
+          U.showToast(err.message || 'Không thể lưu thay đổi.', 'error');
+          sel.value = prev;
+          sel.disabled = false;
+        }
+      });
+    });
+  }
+
   function renderTuHa(body, data, opts = {}) {
     const U = window.QLKTUtils;
-    const state = { q: '', xa: '', toQL: '', danhGia: opts.statusFilter === 'fault' ? '__FAULT__' : '', thuHoi: '', page: 1 };
+    const canEdit = !window.QLKTAuth || window.QLKTAuth.hasPerm('editCapStatus');
+    const state = { q: '', xa: '', toQL: '', ttvh: opts.statusFilter === 'fault' ? '__FAULT__' : '', page: 1 };
     const xas = U.uniqSorted(data.tuBuHA, 'xa');
     const tos = U.uniqSorted(data.tuBuHA, 'toQL');
-    const dgs = U.uniqSorted(data.tuBuHA, 'danhGiaTT');
-    const ths = U.uniqSorted(data.tuBuHA, 'danhGiaTH');
+
+    const keyOf = (t) => `ha:${t.stt}|${t.tba}|${t.cot}`;
+    const getStatus = (t) => {
+      const ov = window.QLKTAuth ? window.QLKTAuth.getCapOverrides()[keyOf(t)] : null;
+      return ov ? ov.value : (t.tinhTrangVH || '');
+    };
+    const getMeta = (t) => (window.QLKTAuth ? window.QLKTAuth.getCapOverrides()[keyOf(t)] : null);
+
+    const ttList = U.uniqSorted(data.tuBuHA, (t) => getStatus(t));
 
     body.innerHTML = `
       <div class="kpi-grid" id="tuHaKpi"></div>
       <div class="panel">
         <div class="toolbar">
-          <input class="input search-input" id="haSearch" placeholder="Tìm TBA, cột, xã, lỗi, ghi chú..." />
+          <input class="input search-input" id="haSearch" placeholder="Tìm TBA, cột, xã, tình trạng vận hành..." />
           <select class="select" id="haXa">${buildSelectOpts(xas, 'Tất cả Xã')}</select>
           <select class="select" id="haTo">${buildSelectOpts(tos, 'Tổ QL')}</select>
-          <select class="select" id="haDg">
-            <option value="">Tất cả Đánh giá TT</option>
-            <option value="__FAULT__" ${state.danhGia === '__FAULT__' ? 'selected' : ''}>🚨 Chỉ Hỏng / Lỗi / Đang cắt</option>
-            ${dgs.map((v) => `<option value="${U.esc(v)}">${U.esc(v)}</option>`).join('')}
+          <select class="select" id="haTt">
+            <option value="">Tất cả Tình trạng VH</option>
+            <option value="__FAULT__" ${state.ttvh === '__FAULT__' ? 'selected' : ''}>🚨 Hư hỏng / Đang cắt / Tách VH</option>
+            ${ttList.map((v) => `<option value="${U.esc(v)}">${U.esc(v)}</option>`).join('')}
           </select>
-          <select class="select" id="haTh">${buildSelectOpts(ths, 'Đánh giá thu hồi')}</select>
           <div class="toolbar-spacer"></div>
-          <button class="btn btn-secondary btn-sm" id="haExport">⬇ CSV</button>
+          ${canEdit ? '<span class="badge badge-info">✏️ Có thể sửa trực tiếp cột Tình trạng VH</span>' : ''}
+          <button class="btn btn-secondary btn-sm" id="haExport">⬇ Xuất CSV</button>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
               <tr>
-                <th>STT</th><th>TBA</th><th>Cột</th><th class="text-right">Dung lượng</th>
-                <th>Tình trạng VH</th><th>Đánh giá tình trạng</th><th>Đánh giá thu hồi</th>
-                <th>Xã / Tổ</th><th>Lỗi & Ghi chú</th>
+                <th>STT</th>
+                <th>Cột</th>
+                <th>TBA</th>
+                <th class="text-right">Dung lượng tụ (kVAr)</th>
+                <th>Xã</th>
+                <th class="text-center">Tổ QL</th>
+                <th>Tình trạng vận hành</th>
               </tr>
             </thead>
             <tbody id="haTbody"></tbody>
@@ -3177,62 +3290,67 @@ window.QLKTModules = (function () {
     function refresh() {
       const qn = U.norm(state.q);
       filtered = data.tuBuHA.filter((t) => {
+        const st = getStatus(t);
         if (state.xa && t.xa !== state.xa) return false;
         if (state.toQL && t.toQL !== state.toQL) return false;
-        if (state.thuHoi && t.danhGiaTH !== state.thuHoi) return false;
-        if (state.danhGia === '__FAULT__') {
-          const low = (t.danhGiaTT || '').toLowerCase();
-          if (!(low.includes('hỏng') || low.includes('lỗi') || low.includes('cắt'))) return false;
-        } else if (state.danhGia && t.danhGiaTT !== state.danhGia) return false;
-        if (qn && !U.norm([t.tba, t.cot, t.xa, t.loi, t.ghiChu1, t.ghiChu2, t.danhGiaTT].join(' ')).includes(qn)) return false;
+        if (state.ttvh === '__FAULT__') {
+          const low = st.toLowerCase();
+          if (low === 'vhbt' || low.includes('bình thường') || low.includes('tốt')) return false;
+        } else if (state.ttvh && st !== state.ttvh) return false;
+        if (qn && !U.norm([t.stt, t.tba, t.cot, t.xa, t.toQL, st].join(' ')).includes(qn)) return false;
         return true;
       });
 
       const sumKvar = filtered.reduce((s, x) => s + (x.dungLuong || 0), 0);
-      const okCnt = filtered.filter((x) => (x.danhGiaTT || '').toLowerCase().includes('vận hành tốt')).length;
-      const thCnt = filtered.filter((x) => (x.danhGiaTH || '').toLowerCase() === 'thu hồi').length;
+      const okCnt = filtered.filter((x) => {
+        const l = getStatus(x).toLowerCase();
+        return l === 'vhbt' || l.includes('bình thường') || l.includes('tốt');
+      }).length;
+      const otherCnt = filtered.length - okCnt;
 
       body.querySelector('#tuHaKpi').innerHTML = `
-        <div class="kpi-card" style="--kpi-accent:#059669"><div class="kpi-top"><span class="kpi-label">Số bộ Tụ HA</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value">${U.fmtNum(filtered.length)}</div><div class="kpi-sub">Tổng ${U.fmtNum(sumKvar)} kVAr</div></div>
-        <div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-top"><span class="kpi-label">Đang vận hành tốt</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value" style="color:var(--success)">${U.fmtNum(okCnt)}</div><div class="kpi-sub">${filtered.length ? U.fmtNum((okCnt / filtered.length) * 100, 1) : 0}% tổng bộ lọc</div></div>
-        <div class="kpi-card" style="--kpi-accent:#ef4444"><div class="kpi-top"><span class="kpi-label">Cần Thu hồi</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value" style="color:var(--danger)">${U.fmtNum(thCnt)}</div><div class="kpi-sub">Theo cột Đánh giá thu hồi</div></div>
+        <div class="kpi-card" style="--kpi-accent:#059669"><div class="kpi-top"><span class="kpi-label">Số bộ Tụ Hạ áp</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value">${U.fmtNum(filtered.length)}</div><div class="kpi-sub">Tổng ${U.fmtNum(sumKvar)} kVAr</div></div>
+        <div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-top"><span class="kpi-label">Đang VHBT</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value" style="color:var(--success)">${U.fmtNum(okCnt)}</div><div class="kpi-sub">${filtered.length ? U.fmtNum((okCnt / filtered.length) * 100, 1) : 0}% tổng bộ lọc</div></div>
+        <div class="kpi-card" style="--kpi-accent:#ef4444"><div class="kpi-top"><span class="kpi-label">Cắt / Tách / Hư hỏng</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value" style="color:var(--danger)">${U.fmtNum(otherCnt)}</div><div class="kpi-sub">Sửa trực tiếp tại cột Tình trạng VH</div></div>
       `;
       renderRows();
     }
 
     function renderRows() {
       const slice = filtered.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
-      body.querySelector('#haTbody').innerHTML = slice.map((t) => {
-        const low = (t.danhGiaTT || '').toLowerCase();
-        const bCls = low.includes('tốt') ? 'badge-success' : low.includes('thay thế') ? 'badge-danger' : 'badge-warn';
+      const tbody = body.querySelector('#haTbody');
+      tbody.innerHTML = slice.map((t) => {
+        const st = getStatus(t);
+        const cls = capStatusClass(st);
         return `
-          <tr class="${low.includes('thay thế') ? 'row-danger' : ''}">
+          <tr class="${cls === 'st-danger' ? 'row-danger' : cls === 'st-warn' ? 'row-warn' : ''}">
             <td class="mono text-muted">${U.esc(t.stt)}</td>
-            <td class="fw-600">${U.esc(t.tba)}</td>
             <td class="mono">${U.esc(t.cot)}</td>
-            <td class="text-right mono fw-600">${U.fmtNum(t.dungLuong)} kVAr</td>
-            <td>${U.esc(t.tinhTrangVH || '—')}</td>
-            <td><span class="badge ${bCls}">${U.esc(t.danhGiaTT || '—')}</span></td>
-            <td><span class="badge ${t.danhGiaTH === 'Thu hồi' ? 'badge-danger' : 'badge-neutral'}">${U.esc(t.danhGiaTH || '—')}</span></td>
-            <td>${U.esc(t.xa)} <span class="text-muted">· Tổ ${U.esc(t.toQL)}</span></td>
-            <td style="font-size:12px">${U.esc([t.loi, t.tinhTrangTB, t.ghiChu1].filter(Boolean).join(' · ') || '—')}</td>
+            <td class="fw-600">${U.esc(t.tba)}</td>
+            <td class="text-right mono fw-600">${U.fmtNum(t.dungLuong)}</td>
+            <td>${U.esc(t.xa)}</td>
+            <td class="text-center mono">Tổ ${U.esc(t.toQL)}</td>
+            <td>${renderCapStatusControl(keyOf(t), st, getMeta(t), canEdit)}</td>
           </tr>`;
-      }).join('') || `<tr><td colspan="9" class="empty-hint">Không có bộ tụ hạ áp phù hợp.</td></tr>`;
+      }).join('') || `<tr><td colspan="7" class="empty-hint">Không có bộ tụ hạ áp phù hợp.</td></tr>`;
 
+      bindCapStatusEditors(tbody, refresh);
       renderPagination(body.querySelector('#haPager'), filtered.length, state.page, PAGE_SIZE, (p) => { state.page = p; renderRows(); });
     }
 
     body.querySelector('#haSearch').addEventListener('input', (e) => { state.q = e.target.value; state.page = 1; refresh(); });
     body.querySelector('#haXa').addEventListener('change', (e) => { state.xa = e.target.value; state.page = 1; refresh(); });
     body.querySelector('#haTo').addEventListener('change', (e) => { state.toQL = e.target.value; state.page = 1; refresh(); });
-    body.querySelector('#haDg').addEventListener('change', (e) => { state.danhGia = e.target.value; state.page = 1; refresh(); });
-    body.querySelector('#haTh').addEventListener('change', (e) => { state.thuHoi = e.target.value; state.page = 1; refresh(); });
+    body.querySelector('#haTt').addEventListener('change', (e) => { state.ttvh = e.target.value; state.page = 1; refresh(); });
     body.querySelector('#haExport').addEventListener('click', () => {
       U.exportCSV('QLKT_TuBuHaAp.csv', [
-        { label: 'STT', key: 'stt' }, { label: 'TBA', key: 'tba' }, { label: 'Cột', key: 'cot' },
-        { label: 'Dung lượng (kVAr)', key: 'dungLuong' }, { label: 'Tình trạng VH', key: 'tinhTrangVH' },
-        { label: 'Đánh giá TT', key: 'danhGiaTT' }, { label: 'Đánh giá thu hồi', key: 'danhGiaTH' },
-        { label: 'Xã', key: 'xa' }, { label: 'Tổ QL', key: 'toQL' }, { label: 'Lỗi', key: 'loi' },
+        { label: 'STT', key: 'stt' },
+        { label: 'Cột', key: 'cot' },
+        { label: 'TBA', key: 'tba' },
+        { label: 'Dung lượng tụ (kVAr)', key: 'dungLuong' },
+        { label: 'Xã', key: 'xa' },
+        { label: 'Tổ QL', key: 'toQL' },
+        { label: 'Tình trạng vận hành', get: (r) => getStatus(r) },
       ], filtered);
       U.showToast(`Đã xuất ${filtered.length} bộ tụ hạ áp.`, 'success');
     });
@@ -3241,44 +3359,111 @@ window.QLKTModules = (function () {
 
   function renderTuTa(body, data) {
     const U = window.QLKTUtils;
-    const sumMvar = data.tuBuTA.reduce((s, x) => s + (x.tongDungLuong || 0), 0);
+    const canEdit = !window.QLKTAuth || window.QLKTAuth.hasPerm('editCapStatus');
+    const state = { q: '', dd: '', ttvh: '' };
+    const dds = U.uniqSorted(data.tuBuTA, 'duongDay');
+
+    const keyOf = (t) => `ta:${t.stt}|${t.duongDay}|${t.tenThietBi}`;
+    const getStatus = (t) => {
+      const ov = window.QLKTAuth ? window.QLKTAuth.getCapOverrides()[keyOf(t)] : null;
+      return ov ? ov.value : (t.tinhTrangVH || 'VHBT');
+    };
+    const getMeta = (t) => (window.QLKTAuth ? window.QLKTAuth.getCapOverrides()[keyOf(t)] : null);
+    const ttList = U.uniqSorted(data.tuBuTA, (t) => getStatus(t));
+
     body.innerHTML = `
+      <div class="kpi-grid" id="tuTaKpi"></div>
       <div class="panel">
-        <div class="panel-header">
-          <h2 class="panel-title">⚡ Danh sách Tụ bù Trung áp Tài sản Điện lực (Tổng ${U.fmtNum(sumMvar, 2)} MVAR)</h2>
-          <button class="btn btn-secondary btn-sm" id="taExport">⬇ CSV</button>
+        <div class="toolbar">
+          <input class="input search-input" id="taSearch" placeholder="Tìm đường dây, tên tụ bù, tình trạng vận hành..." />
+          <select class="select" id="taDd">${buildSelectOpts(dds, 'Tất cả Đường dây')}</select>
+          <select class="select" id="taTt">${buildSelectOpts(ttList, 'Tất cả Tình trạng VH')}</select>
+          <div class="toolbar-spacer"></div>
+          ${canEdit ? '<span class="badge badge-info">✏️ Có thể sửa trực tiếp cột Tình trạng VH</span>' : ''}
+          <button class="btn btn-secondary btn-sm" id="taExport">⬇ Xuất CSV</button>
         </div>
         <div class="table-wrap">
           <table class="data-table">
             <thead>
-              <tr><th>STT</th><th>Đường dây</th><th>Vị trí lắp đặt</th><th class="text-right">Số bình</th><th class="text-right">Dung lượng (MVAR)</th><th>Kiểu bù</th><th>Ngày VH / CBM</th><th>Thông số chính</th><th>Ghi chú</th></tr>
+              <tr>
+                <th>STT</th>
+                <th>Đường dây</th>
+                <th>Tên tụ bù</th>
+                <th class="text-center">Số bộ</th>
+                <th class="text-center">Số bình</th>
+                <th class="text-right">Dung lượng bình (kVAR)</th>
+                <th class="text-right">Tổng dung lượng (kVAR)</th>
+                <th>Ngày tháng đưa vào vận hành</th>
+                <th>Tình trạng vận hành</th>
+              </tr>
             </thead>
-            <tbody>
-              ${data.tuBuTA.map((t) => `
-                <tr>
-                  <td class="mono">${U.esc(t.stt)}</td>
-                  <td class="mono fw-600">${U.esc(t.duongDay)}</td>
-                  <td><div class="fw-600">${U.esc(t.viTri)}</div><div class="text-muted" style="font-size:11.5px">${U.esc(t.tenThietBi)}</div></td>
-                  <td class="text-right mono">${U.fmtNum(t.soBinhVH)}</td>
-                  <td class="text-right mono fw-600">${U.fmtNum(t.tongDungLuong, 2)}</td>
-                  <td><span class="badge ${t.kieuBu === 'Tự động' ? 'badge-info' : 'badge-neutral'}">${U.esc(t.kieuBu)}</span></td>
-                  <td class="mono">${U.esc(t.ngayVH || '—')}<div class="text-muted">CBM ${U.esc(t.cbm || '-')}</div></td>
-                  <td style="font-size:12px">${U.esc(t.thongSo || '—')}</td>
-                  <td style="font-size:12px">${t.ghiChu ? `<span class="badge badge-warn">${U.esc(t.ghiChu)}</span>` : '—'}</td>
-                </tr>`).join('')}
-            </tbody>
+            <tbody id="taTbody"></tbody>
           </table>
         </div>
       </div>
     `;
+
+    let filtered = [];
+    function refresh() {
+      const qn = U.norm(state.q);
+      filtered = data.tuBuTA.filter((t) => {
+        const st = getStatus(t);
+        if (state.dd && t.duongDay !== state.dd) return false;
+        if (state.ttvh && st !== state.ttvh) return false;
+        if (qn && !U.norm([t.duongDay, t.tenThietBi, t.viTri, st].join(' ')).includes(qn)) return false;
+        return true;
+      });
+
+      const sumKvar = filtered.reduce((s, x) => s + (x.tongDungLuong || 0), 0);
+      const okCnt = filtered.filter((x) => {
+        const l = getStatus(x).toLowerCase();
+        return l === 'vhbt' || l.includes('bình thường');
+      }).length;
+
+      body.querySelector('#tuTaKpi').innerHTML = `
+        <div class="kpi-card" style="--kpi-accent:#0b5ed7"><div class="kpi-top"><span class="kpi-label">Số bộ Tụ Trung áp</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value">${U.fmtNum(filtered.length)}</div><div class="kpi-sub">Tổng ${U.fmtNum(sumKvar)} kVAR</div></div>
+        <div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-top"><span class="kpi-label">Đang VHBT</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value" style="color:var(--success)">${U.fmtNum(okCnt)}</div><div class="kpi-sub">${filtered.length - okCnt} bộ đang tách / cắt / hỏng</div></div>
+      `;
+
+      const tbody = body.querySelector('#taTbody');
+      tbody.innerHTML = filtered.map((t) => {
+        const st = getStatus(t);
+        const cls = capStatusClass(st);
+        return `
+          <tr class="${cls === 'st-danger' ? 'row-danger' : cls === 'st-warn' ? 'row-warn' : ''}">
+            <td class="mono">${U.esc(t.stt)}</td>
+            <td class="mono fw-600">${U.esc(t.duongDay)}</td>
+            <td class="fw-600">${U.esc(t.tenThietBi || t.viTri)}</td>
+            <td class="text-center mono">${U.fmtNum(t.soBoVH)}</td>
+            <td class="text-center mono">${U.fmtNum(t.soBinhVH)}</td>
+            <td class="text-right mono">${U.fmtNum(t.dungLuongBinh)}</td>
+            <td class="text-right mono fw-600">${U.fmtNum(t.tongDungLuong)}</td>
+            <td class="mono">${U.esc(t.ngayVH || '—')}</td>
+            <td>${renderCapStatusControl(keyOf(t), st, getMeta(t), canEdit)}</td>
+          </tr>`;
+      }).join('') || `<tr><td colspan="9" class="empty-hint">Không có bộ tụ trung áp phù hợp.</td></tr>`;
+
+      bindCapStatusEditors(tbody, refresh);
+    }
+
+    body.querySelector('#taSearch').addEventListener('input', (e) => { state.q = e.target.value; refresh(); });
+    body.querySelector('#taDd').addEventListener('change', (e) => { state.dd = e.target.value; refresh(); });
+    body.querySelector('#taTt').addEventListener('change', (e) => { state.ttvh = e.target.value; refresh(); });
     body.querySelector('#taExport').addEventListener('click', () => {
       U.exportCSV('QLKT_TuBuTrungAp.csv', [
-        { label: 'STT', key: 'stt' }, { label: 'Đường dây', key: 'duongDay' }, { label: 'Vị trí', key: 'viTri' },
-        { label: 'Tổng dung lượng (MVAR)', key: 'tongDungLuong' }, { label: 'Kiểu bù', key: 'kieuBu' },
-        { label: 'Ngày VH', key: 'ngayVH' }, { label: 'Ghi chú', key: 'ghiChu' },
-      ], data.tuBuTA);
+        { label: 'STT', key: 'stt' },
+        { label: 'Đường dây', key: 'duongDay' },
+        { label: 'Tên tụ bù', key: 'tenThietBi' },
+        { label: 'Số bộ', key: 'soBoVH' },
+        { label: 'Số bình', key: 'soBinhVH' },
+        { label: 'Dung lượng bình (kVAR)', key: 'dungLuongBinh' },
+        { label: 'Tổng dung lượng (kVAR)', key: 'tongDungLuong' },
+        { label: 'Ngày tháng đưa vào vận hành', key: 'ngayVH' },
+        { label: 'Tình trạng vận hành', get: (r) => getStatus(r) },
+      ], filtered);
       U.showToast('Đã xuất danh sách tụ bù trung áp.', 'success');
     });
+    refresh();
   }
 
   function renderTuKh(body, data) {
@@ -3751,6 +3936,7 @@ window.QLKTModules = (function () {
 window.QLKTAuth = (function () {
   const SESSION_KEY = 'qlkt_auth_session_v1';
   const LOCAL_USERS_KEY = 'qlkt_local_users_v1';
+  const LOCAL_CAP_KEY = 'qlkt_cap_overrides_v1';
 
   const ROLE_PRESETS = {
     admin: {
@@ -3759,11 +3945,9 @@ window.QLKTAuth = (function () {
       perms: {
         viewDashboard: true,
         viewDevices: true,
-        viewSafety: true,
-        viewAssets: true,
+        editCapStatus: true,
         exportExcel: true,
         syncSheet: true,
-        editReports: true,
         manageUsers: true,
       },
     },
@@ -3773,11 +3957,9 @@ window.QLKTAuth = (function () {
       perms: {
         viewDashboard: true,
         viewDevices: true,
-        viewSafety: true,
-        viewAssets: true,
+        editCapStatus: true,
         exportExcel: true,
         syncSheet: true,
-        editReports: true,
         manageUsers: false,
       },
     },
@@ -3787,11 +3969,9 @@ window.QLKTAuth = (function () {
       perms: {
         viewDashboard: true,
         viewDevices: true,
-        viewSafety: true,
-        viewAssets: false,
+        editCapStatus: true,
         exportExcel: true,
         syncSheet: true,
-        editReports: false,
         manageUsers: false,
       },
     },
@@ -3801,11 +3981,9 @@ window.QLKTAuth = (function () {
       perms: {
         viewDashboard: true,
         viewDevices: true,
-        viewSafety: true,
-        viewAssets: false,
+        editCapStatus: false,
         exportExcel: false,
         syncSheet: false,
-        editReports: false,
         manageUsers: false,
       },
     },
@@ -3814,6 +3992,7 @@ window.QLKTAuth = (function () {
   const PERM_LABELS = [
     ['viewDashboard', 'Tổng quan & Cảnh báo'],
     ['viewDevices', 'TBA, Recloser, ĐZ & Cáp, Tụ bù'],
+    ['editCapStatus', 'Sửa tình trạng VH Tụ bù'],
     ['exportExcel', 'Xuất Excel / CSV'],
     ['syncSheet', 'Đồng bộ Google Sheets'],
     ['manageUsers', 'Quản trị & Duyệt tài khoản'],
@@ -4738,6 +4917,52 @@ window.QLKTAuth = (function () {
     };
   }
 
+  let capOverridesCache = {};
+
+  function getCapOverrides() {
+    return capOverridesCache;
+  }
+
+  async function loadCapOverrides() {
+    try {
+      const local = JSON.parse(localStorage.getItem(LOCAL_CAP_KEY) || '{}');
+      if (local && typeof local === 'object') capOverridesCache = { ...local };
+    } catch (_) {}
+    if (useCloudMode() && sessionToken) {
+      try {
+        const res = await apiCall('getCapOverrides');
+        if (res && res.overrides) {
+          capOverridesCache = { ...capOverridesCache, ...res.overrides };
+          try { localStorage.setItem(LOCAL_CAP_KEY, JSON.stringify(capOverridesCache)); } catch (_) {}
+        }
+      } catch (_) {}
+    }
+    return capOverridesCache;
+  }
+
+  async function saveCapOverride(key, value) {
+    if (!hasPerm('editCapStatus')) {
+      throw new Error('Tài khoản chưa được cấp quyền sửa Tình trạng vận hành Tụ bù.');
+    }
+    const entry = {
+      value: String(value || '').trim(),
+      updatedBy: currentUser ? currentUser.username : 'user',
+      updatedAt: new Date().toISOString(),
+    };
+    capOverridesCache[key] = entry;
+    try { localStorage.setItem(LOCAL_CAP_KEY, JSON.stringify(capOverridesCache)); } catch (_) {}
+
+    if (useCloudMode() && sessionToken) {
+      const res = await apiCall('saveCapOverride', { key, value: entry.value });
+      if (res && res.overrides) {
+        capOverridesCache = res.overrides;
+        try { localStorage.setItem(LOCAL_CAP_KEY, JSON.stringify(capOverridesCache)); } catch (_) {}
+      }
+      return { cloud: true, entry: capOverridesCache[key] };
+    }
+    return { cloud: false, entry };
+  }
+
   function logout() {
     clearSession();
     window.location.reload();
@@ -4753,6 +4978,9 @@ window.QLKTAuth = (function () {
     showAuthGate,
     renderAdminView,
     openChangePasswordModal,
+    getCapOverrides,
+    loadCapOverrides,
+    saveCapOverride,
     logout,
   };
 })();
@@ -5072,10 +5300,13 @@ window.QLKT = (function () {
 
   let appInitialized = false;
 
-  function bootSignedInApp(user) {
+  async function bootSignedInApp(user) {
     document.getElementById('authGate').classList.add('hidden');
     document.getElementById('appShell').classList.remove('hidden');
     applyPermissionsToUI(user);
+    if (window.QLKTAuth && window.QLKTAuth.loadCapOverrides) {
+      await window.QLKTAuth.loadCapOverrides();
+    }
 
     if (!appInitialized) {
       appInitialized = true;

@@ -2399,32 +2399,41 @@ window.QLKTModules = (function () {
       q: opts.q || '',
       lo: opts.loFilter || '',
       cap: '',
+      capMba: '',
       loai: '',
       ts: '',
       ttvh: '',
       xa: '',
+      htx: '',
+      namSX: '',
       kd: opts.kdFilter || '',
       page: 1,
     };
 
     const los = U.uniqSorted(data.mba, 'loCapDien');
     const caps = U.uniqSorted(data.mba, 'capDienAp');
+    const capMbas = U.uniqSorted(data.mba, 'capDienApMBA');
     const loais = U.uniqSorted(data.mba, 'loaiTram');
     const tss = U.uniqSorted(data.mba, 'taiSanMBA');
     const ttvhs = U.uniqSorted(data.mba, 'tinhTrangVH');
     const xas = U.uniqSorted(data.mba, 'xaMoi');
+    const htxs = U.uniqSorted(data.mba, 'htx');
+    const namSXs = U.uniqSorted(data.mba, 'namSX').reverse();
 
     container.innerHTML = `
       <div class="kpi-grid" id="mbaKpiStrip"></div>
       <div class="panel">
         <div class="toolbar">
-          <input class="input search-input" id="mbaSearch" placeholder="Tìm tên TBA, mã TBA, CMIS, số chế tạo, KHCD..." value="${U.esc(state.q)}" />
+          <input class="input search-input" id="mbaSearch" placeholder="Tìm tên TBA, mã TBA, CMIS, số chế tạo, KHCD, HTX..." value="${U.esc(state.q)}" />
           <select class="select" id="mbaLo">${buildSelectOpts(los, 'Tất cả Lộ cấp điện', state.lo)}</select>
           <select class="select" id="mbaCap">${buildSelectOpts(caps, 'Cấp ĐA', state.cap)}</select>
+          <select class="select" id="mbaCapMba">${buildSelectOpts(capMbas, 'Cấp ĐA MBA', state.capMba)}</select>
           <select class="select" id="mbaLoai">${buildSelectOpts(loais, 'Loại trạm', state.loai)}</select>
           <select class="select" id="mbaTs">${buildSelectOpts(tss, 'Tài sản (ĐL/KH)', state.ts)}</select>
           <select class="select" id="mbaTtVh">${buildSelectOpts(ttvhs, 'Tình trạng VH', state.ttvh)}</select>
           <select class="select" id="mbaXa">${buildSelectOpts(xas, 'Tất cả Xã mới', state.xa)}</select>
+          <select class="select" id="mbaHtx">${buildSelectOpts(htxs, 'Tất cả HTX', state.htx)}</select>
+          <select class="select" id="mbaNamSX">${buildSelectOpts(namSXs, 'Năm SX', state.namSX)}</select>
           <select class="select" id="mbaKd">
             <option value="">Tất cả Hạn KĐ</option>
             <option value="overdue" ${state.kd === 'overdue' ? 'selected' : ''}>🔴 Quá hạn kiểm định</option>
@@ -2444,11 +2453,10 @@ window.QLKTModules = (function () {
                 <th>Loại / TS</th>
                 <th>Tình trạng VH</th>
                 <th>Xã mới</th>
+                <th>HTX</th>
                 <th class="text-right">Công suất</th>
-                <th>Hãng SX / Năm</th>
-                <th>Ngày KĐ</th>
-                <th>Hạn Kiểm định</th>
-                <th>TT Bên ngoài</th>
+                <th>Cấp Điện Áp MBA</th>
+                <th class="text-center">Năm Sản Xuất</th>
               </tr>
             </thead>
             <tbody id="mbaTbody"></tbody>
@@ -2465,13 +2473,16 @@ window.QLKTModules = (function () {
       filtered = data.mba.filter((m) => {
         if (state.lo && m.loCapDien !== state.lo) return false;
         if (state.cap && m.capDienAp !== state.cap) return false;
+        if (state.capMba && m.capDienApMBA !== state.capMba) return false;
         if (state.loai && m.loaiTram !== state.loai) return false;
         if (state.ts && m.taiSanMBA !== state.ts) return false;
         if (state.ttvh && m.tinhTrangVH !== state.ttvh) return false;
         if (state.xa && m.xaMoi !== state.xa) return false;
+        if (state.htx && m.htx !== state.htx) return false;
+        if (state.namSX && m.namSX !== state.namSX) return false;
         if (state.kd && U.getMbaKdStatus(m).code !== state.kd) return false;
         if (qn) {
-          const hay = U.norm([m.tenTBA, m.maTBA, m.maCMIS, m.tenKHCD, m.soCheTao, m.loCapDien, m.xaMoi, m.htx, m.maTS, m.tinhTrangVH].join(' '));
+          const hay = U.norm([m.tenTBA, m.maTBA, m.maCMIS, m.tenKHCD, m.soCheTao, m.loCapDien, m.xaMoi, m.htx, m.capDienApMBA, m.namSX, m.maTS, m.tinhTrangVH].join(' '));
           if (!hay.includes(qn)) return false;
         }
         return true;
@@ -2497,7 +2508,7 @@ window.QLKTModules = (function () {
       const tbody = container.querySelector('#mbaTbody');
       const slice = filtered.slice((state.page - 1) * PAGE_SIZE, state.page * PAGE_SIZE);
       if (slice.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="11" class="empty-hint">Không tìm thấy Trạm biến áp phù hợp bộ lọc.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="10" class="empty-hint">Không tìm thấy Trạm biến áp phù hợp bộ lọc.</td></tr>`;
       } else {
         tbody.innerHTML = slice
           .map((m, i) => {
@@ -2521,12 +2532,11 @@ window.QLKTModules = (function () {
                   <div class="text-muted" style="font-size:11.5px">TS: <b class="mono">${U.esc(m.taiSanMBA || '-')}</b></div>
                 </td>
                 <td><span class="badge ${vhCls}">${U.esc(m.tinhTrangVH || '—')}</span></td>
-                <td>${U.esc(m.xaMoi)}<div class="text-muted" style="font-size:11.5px">${U.esc(m.htx)}</div></td>
+                <td>${U.esc(m.xaMoi || '—')}</td>
+                <td class="fw-600">${U.esc(m.htx || '—')}</td>
                 <td class="text-right mono fw-600">${m.congSuat ? U.fmtNum(m.congSuat) + ' kVA' : '—'}</td>
-                <td>${U.esc(m.hangSX || '—')}<div class="text-muted mono" style="font-size:11.5px">${U.esc(m.namSX || '')}</div></td>
-                <td class="mono">${U.esc(m.ngayKD || '—')}</td>
-                <td><span class="badge ${kd.badge}">${U.esc(kd.label)}</span></td>
-                <td>${U.esc(m.tinhTrangNgoai || '—')}</td>
+                <td><span class="badge badge-info mono">${U.esc(m.capDienApMBA || '—')}</span></td>
+                <td class="text-center mono fw-600">${U.esc(m.namSX || '—')}</td>
               </tr>`;
           })
           .join('');
@@ -2548,18 +2558,21 @@ window.QLKTModules = (function () {
     container.querySelector('#mbaSearch').addEventListener('input', (e) => { state.q = e.target.value; state.page = 1; applyFilter(); });
     container.querySelector('#mbaLo').addEventListener('change', (e) => { state.lo = e.target.value; state.page = 1; applyFilter(); });
     container.querySelector('#mbaCap').addEventListener('change', (e) => { state.cap = e.target.value; state.page = 1; applyFilter(); });
+    container.querySelector('#mbaCapMba').addEventListener('change', (e) => { state.capMba = e.target.value; state.page = 1; applyFilter(); });
     container.querySelector('#mbaLoai').addEventListener('change', (e) => { state.loai = e.target.value; state.page = 1; applyFilter(); });
     container.querySelector('#mbaTs').addEventListener('change', (e) => { state.ts = e.target.value; state.page = 1; applyFilter(); });
     container.querySelector('#mbaTtVh').addEventListener('change', (e) => { state.ttvh = e.target.value; state.page = 1; applyFilter(); });
     container.querySelector('#mbaXa').addEventListener('change', (e) => { state.xa = e.target.value; state.page = 1; applyFilter(); });
+    container.querySelector('#mbaHtx').addEventListener('change', (e) => { state.htx = e.target.value; state.page = 1; applyFilter(); });
+    container.querySelector('#mbaNamSX').addEventListener('change', (e) => { state.namSX = e.target.value; state.page = 1; applyFilter(); });
     container.querySelector('#mbaKd').addEventListener('change', (e) => { state.kd = e.target.value; state.page = 1; applyFilter(); });
     container.querySelector('#mbaExport').addEventListener('click', () => {
       U.exportCSV('QLKT_MBA_BinhLuc.csv', [
         { label: 'STT', key: 'stt' }, { label: 'Loại Trạm', key: 'loaiTram' }, { label: 'Cấp ĐA', key: 'capDienAp' },
         { label: 'Lộ cấp điện', key: 'loCapDien' }, { label: 'Tài sản MBA', key: 'taiSanMBA' }, { label: 'Tình trạng VH', key: 'tinhTrangVH' },
-        { label: 'Xã mới', key: 'xaMoi' }, { label: 'Tên TBA', key: 'tenTBA' }, { label: 'Mã TBA', key: 'maTBA' }, { label: 'Mã CMIS', key: 'maCMIS' },
-        { label: 'Công suất (kVA)', key: 'congSuat' }, { label: 'Hãng SX', key: 'hangSX' }, { label: 'Năm SX', key: 'namSX' },
-        { label: 'Ngày KĐ gần nhất', key: 'ngayKD' }, { label: 'Hạn kiểm định', key: 'hanKD' }, { label: 'Tình trạng bên ngoài', key: 'tinhTrangNgoai' },
+        { label: 'Xã mới', key: 'xaMoi' }, { label: 'HTX', key: 'htx' }, { label: 'Tên TBA', key: 'tenTBA' }, { label: 'Mã TBA', key: 'maTBA' },
+        { label: 'Mã CMIS', key: 'maCMIS' }, { label: 'Công suất (kVA)', key: 'congSuat' },
+        { label: 'Cấp Điện Áp MBA', key: 'capDienApMBA' }, { label: 'Năm Sản Xuất', key: 'namSX' },
       ], filtered);
       U.showToast(`Đã xuất ${filtered.length} bản ghi MBA ra file CSV.`, 'success');
     });

@@ -1125,6 +1125,73 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
   .ov-kpi-grid { grid-template-columns: 1fr; }
 }
 
+/* Monthly Technical Report Export View & Print Styles */
+.report-export-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 18px;
+  align-items: start;
+}
+.pmis-drop-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pmis-upload-box {
+  display: block;
+  padding: 14px 12px;
+  border: 1.5px dashed var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  cursor: pointer;
+  text-align: center;
+  transition: background 0.15s;
+}
+.pmis-upload-box:hover { background: rgba(11, 94, 215, 0.16); }
+.rf-sec {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--primary);
+  text-transform: uppercase;
+  margin: 14px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+}
+.rf-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rf-row-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rf-row-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#reportFormWrap .form-group { margin-bottom: 8px; }
+#reportFormWrap .form-group label { font-size: 11.5px; margin-bottom: 3px; color: var(--text-subtle); }
+#reportFormWrap .input { height: 32px; font-size: 12.5px; padding: 0 8px; }
+
+/* EVN A4 Document Preview */
+.evn-doc {
+  font-family: "Times New Roman", Georgia, serif;
+  font-size: 13.5px;
+  line-height: 1.48;
+  color: #111;
+}
+.evn-doc-hdr, .evn-doc-sign { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+.evn-doc-title { text-align: center; font-size: 15.5px; font-weight: 700; margin: 10px 0 3px; }
+.evn-doc-sub { text-align: center; font-style: italic; font-size: 12.5px; margin-bottom: 12px; color: #333; }
+.evn-doc-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 12.5px; }
+.evn-doc-table th, .evn-doc-table td { border: 1px solid #444; padding: 5px 7px; }
+.evn-doc-table th { background: #eef4ff; font-weight: 700; }
+.evn-doc-list { margin: 4px 0 10px 20px; padding: 0; }
+.evn-doc-list li { margin-bottom: 4px; }
+.evn-doc-sign { margin-top: 22px; }
+
+@media (max-width: 1150px) {
+  .report-export-grid { grid-template-columns: 1fr; }
+}
+@media print {
+  .sidebar, .topbar, .no-print, .toast-container, .sync-progress-wrap { display: none !important; }
+  .main-wrap { margin-left: 0 !important; }
+  .main-content { padding: 0 !important; max-width: 100% !important; }
+  .report-export-grid { display: block !important; }
+  .print-target { border: none !important; box-shadow: none !important; }
+}
+
 </style>
 </head>
 <body>
@@ -1185,6 +1252,11 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
           <span class="nav-icon" style="--nav-icon-color:#059669"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h7.5"/><path d="M14.5 12H22"/><path d="M9.5 5.5v13"/><path d="M14.5 5.5v13"/><path d="M6 7.5h1.5M6.75 6.75v1.5" stroke-width="1.6"/></svg></span>
           <span class="nav-label">Hệ thống Tụ bù</span>
           <span class="nav-badge" id="navCapCount">0</span>
+        </button>
+        <button class="nav-item" data-view="export_report">
+          <span class="nav-icon" style="--nav-icon-color:#0b5ed7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5M8 9h2"/></svg></span>
+          <span class="nav-label">Xuất Báo cáo Tổng hợp</span>
+          <span class="nav-badge badge-info">PMIS</span>
         </button>
 
         <div class="nav-group-label hidden" id="navAdminGroup">Quản trị hệ thống</div>
@@ -1401,6 +1473,7 @@ table.data-table tbody tr.row-warn { background: rgba(245, 158, 11, 0.05); }
 
   <!-- Libraries (CDN) -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
   <!-- Embedded Instant-Load Snapshot + Bundled App -->
   <script src="./snapshot.js"></script>
@@ -2128,7 +2201,7 @@ window.QLKTDashboard = (function () {
     destroyCharts();
     const U = window.QLKTUtils;
     const st = computeAlerts(data);
-    const R = REPORT;
+    const R = window.QLKTReport && window.QLKTReport.getActiveReport ? window.QLKTReport.getActiveReport() : REPORT;
 
     const pct35 = ((R.dz.v35.tong / R.dz.tong) * 100).toFixed(1);
     const pct22 = (100 - Number(pct35)).toFixed(1);
@@ -2172,8 +2245,10 @@ window.QLKTDashboard = (function () {
           ${st.mbaOverdue.length ? `<button class="ov-alert-pill badge-danger" onclick="QLKT.navigate('mba', {kdFilter:'overdue'})">● ${st.mbaOverdue.length} MBA quá hạn KĐ</button>` : ''}
           ${st.capOverdue.length ? `<button class="ov-alert-pill badge-danger" onclick="QLKT.navigate('lines', {subtab:'capNgam'})">● ${st.capOverdue.length} Cáp ngầm quá hạn TN</button>` : ''}
           ${st.rclFault.length ? `<button class="ov-alert-pill badge-warn" onclick="QLKT.navigate('recloser', {statusFilter:'alert'})">● ${st.rclFault.length} Recloser hư hỏng</button>` : ''}
-          <button class="ov-alert-pill badge-warn" onclick="QLKT.navigate('capacitors', {subtab:'ta'})">● 2 bộ Tụ TA tách VH (1.200 kVAr)</button>
-          <button class="ov-alert-pill badge-warn" onclick="QLKT.navigate('capacitors', {subtab:'ha', statusFilter:'fault'})">● 275 bộ Tụ HA tách VH (10.800 kVAr)</button>
+          <button class="ov-alert-pill badge-warn" onclick="QLKT.navigate('capacitors', {subtab:'ta'})">● ${R.tuBu.ta.tachBo} bộ Tụ TA tách VH (${U.fmtNum(R.tuBu.ta.tachKvar)} kVAr)</button>
+          <button class="ov-alert-pill badge-warn" onclick="QLKT.navigate('capacitors', {subtab:'ha', statusFilter:'fault'})">● ${R.tuBu.ha.tachBo} bộ Tụ HA tách VH (${U.fmtNum(R.tuBu.ha.tachKvar)} kVAr)</button>
+          <div style="flex:1"></div>
+          <button class="btn btn-primary btn-sm" onclick="QLKT.navigate('export_report')">📤 Xuất Báo cáo Tổng hợp (${U.esc(R.kyBaoCao || 'Tháng')}) →</button>
         </div>
       ` : ''}
 
@@ -4205,6 +4280,911 @@ window.QLKTModules = (function () {
 })();
 
 
+/* === js\report_export.js === */
+/* =========================================================
+   Monthly Technical Report Generator & PMIS 01/02 Importer
+   Supports: PMIS Excel import, Live Web Sync, Copy Text,
+   Word (.doc), Multi-sheet Excel (.xlsx), Print/PDF & Save
+   ========================================================= */
+window.QLKTReport = (function () {
+  function getDefaultReport() {
+    const now = new Date();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const yyyy = now.getFullYear();
+    return {
+      kyBaoCao: `Tháng ${mm}/${yyyy}`,
+      donVi: 'ĐỘI QUẢN LÝ ĐIỆN LỰC KHU VỰC BÌNH LỤC',
+      donViCapTren: 'CÔNG TY ĐIỆN LỰC NINH BÌNH',
+      nguoiLap: 'Trần Bá Hoàng',
+      lanhDao: '',
+      dz: {
+        tong: 301.76,
+        v35: {
+          tong: 130.22,
+          dl: { tong: 120.25, trenKhong: 111.04, capNgam: 2.21 },
+          kh: { tong: 9.97, trenKhong: 8.70, capNgam: 1.27 },
+        },
+        v22: {
+          tong: 171.54,
+          dl: { tong: 159.49, trenKhong: 156.97, capNgam: 2.52 },
+          kh: { tong: 7.42, trenKhong: 5.22, capNgam: 2.20 },
+        },
+      },
+      tba: {
+        tongTBA: 465,
+        tongMBA: 472,
+        tongKVA: 167905,
+        dl: { tba: 389, mba: 389, kva: 103580 },
+        kh: { tba: 76, mba: 83, kva: 64325 },
+      },
+      mayCat: {
+        tong: 52,
+        recloser: { tong: 45, v35: { tong: 25, dl: 18, kh: 7 }, v22: { tong: 20, dl: 17, kh: 3 } },
+        lbs: { tong: 7, v35: { tong: 2, dl: 2, kh: 0 }, v22: { tong: 5, dl: 5, kh: 0 } },
+      },
+      tuBu: {
+        ta: {
+          tongBo: 10,
+          tongKvar: 5400,
+          tachBo: 2,
+          tachKvar: 1200,
+          v35: { bo: 7, kvar: 3600, tachBo: 2, tachKvar: 1200 },
+          v22: { bo: 3, kvar: 1800, tachBo: 0, tachKvar: 0 },
+          ghiChuTach:
+            '1 bộ tại cột 49 lộ 373E24.22 bị sét đánh hỏng, 01 bộ tại cột 02 nhánh Độ Việt đã tháo hạ chờ luân chuyển sang cột 07 nhánh Vũ Bản',
+        },
+        ha: {
+          tongBo: 830,
+          tongKvar: 31890,
+          tachBo: 275,
+          tachKvar: 10800,
+          vhBo: 555,
+          vhKvar: 21090,
+        },
+      },
+    };
+  }
+
+  function getActiveReport() {
+    const saved = window.QLKTAuth && window.QLKTAuth.getSavedReportSummary
+      ? window.QLKTAuth.getSavedReportSummary()
+      : null;
+    if (saved && saved.dz && saved.tba && saved.mayCat && saved.tuBu) {
+      return JSON.parse(JSON.stringify(saved));
+    }
+    return getDefaultReport();
+  }
+
+  function round2(n) {
+    return Math.round((Number(n) || 0) * 100) / 100;
+  }
+
+  function parseNum(v) {
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    const s = String(v || '').trim();
+    if (!s) return 0;
+    // Handle Vietnamese decimal comma if single comma and <=2 digits after it, else strip thousands
+    let norm = s.replace(/\s+/g, '');
+    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(norm)) {
+      norm = norm.replace(/\./g, '').replace(',', '.');
+    } else if (/^\d+,\d{1,3}$/.test(norm)) {
+      norm = norm.replace(',', '.');
+    } else {
+      norm = norm.replace(/,/g, '');
+    }
+    const n = parseFloat(norm);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  // Compute live Recloser/LBS & Capacitor numbers from current web data + user status overrides
+  function computeLiveEquipment(data) {
+    const overrides = window.QLKTAuth ? window.QLKTAuth.getCapOverrides() : {};
+
+    // Recloser & LBS (excluding retired/faulted if desired? Keep active fleet count)
+    const activeRcl = data.recloser.filter((r) => !(r.tinhTrangVH || '').toLowerCase().includes('luân chuyển'));
+    const cnt = (loai, cap, ts) =>
+      activeRcl.filter(
+        (r) =>
+          (r.loaiTB || '').toLowerCase() === loai.toLowerCase() &&
+          String(r.capDienAp || '') === String(cap) &&
+          (!ts || (r.taiSan || '').toUpperCase() === ts)
+      ).length;
+
+    const r35dl = cnt('Recloser', '35', 'ĐL'), r35kh = cnt('Recloser', '35', 'KH');
+    const r22dl = cnt('Recloser', '22', 'ĐL'), r22kh = cnt('Recloser', '22', 'KH');
+    const l35dl = cnt('LBS', '35', 'ĐL'), l22dl = cnt('LBS', '22', 'ĐL');
+    const mayCat = {
+      tong: r35dl + r35kh + r22dl + r22kh + l35dl + l22dl,
+      recloser: {
+        tong: r35dl + r35kh + r22dl + r22kh,
+        v35: { tong: r35dl + r35kh, dl: r35dl, kh: r35kh },
+        v22: { tong: r22dl + r22kh, dl: r22dl, kh: r22kh },
+      },
+      lbs: {
+        tong: l35dl + l22dl,
+        v35: { tong: l35dl, dl: l35dl, kh: 0 },
+        v22: { tong: l22dl, dl: l22dl, kh: 0 },
+      },
+    };
+
+    // Tụ bù TA
+    const taKey = (t) => `ta:${t.stt}|${t.duongDay}|${t.tenThietBi}`;
+    const taSt = (t) => (overrides[taKey(t)] ? overrides[taKey(t)].value : (t.tinhTrangVH || 'VHBT'));
+    const isOk = (st) => {
+      const l = String(st || '').toLowerCase();
+      return l === 'vhbt' || l.includes('bình thường') || l.includes('tốt');
+    };
+    const is35 = (t) => (t.tenThietBi || '').includes('35kV') || String(t.duongDay || '').startsWith('3');
+
+    let ta35Bo = 0, ta35Kvar = 0, ta35TachBo = 0, ta35TachKvar = 0;
+    let ta22Bo = 0, ta22Kvar = 0, ta22TachBo = 0, ta22TachKvar = 0;
+    data.tuBuTA.forEach((t) => {
+      const kvar = Number(t.tongDungLuong) || 0;
+      const ok = isOk(taSt(t));
+      if (is35(t)) {
+        ta35Bo++; ta35Kvar += kvar;
+        if (!ok) { ta35TachBo++; ta35TachKvar += kvar; }
+      } else {
+        ta22Bo++; ta22Kvar += kvar;
+        if (!ok) { ta22TachBo++; ta22TachKvar += kvar; }
+      }
+    });
+
+    // Tụ bù HA
+    const haKey = (t) => `ha:${t.stt}|${t.tba}|${t.cot}`;
+    const haSt = (t) => (overrides[haKey(t)] ? overrides[haKey(t)].value : (t.tinhTrangVH || ''));
+    let haTongBo = 0, haTongKvar = 0, haTachBo = 0, haTachKvar = 0;
+    data.tuBuHA.forEach((t) => {
+      const kvar = Number(t.dungLuong) || 0;
+      const st = haSt(t);
+      if (st.toLowerCase().includes('đã tháo')) return;
+      haTongBo++; haTongKvar += kvar;
+      if (!isOk(st)) { haTachBo++; haTachKvar += kvar; }
+    });
+
+    return {
+      mayCat,
+      tuBu: {
+        ta: {
+          tongBo: ta35Bo + ta22Bo,
+          tongKvar: ta35Kvar + ta22Kvar,
+          tachBo: ta35TachBo + ta22TachBo,
+          tachKvar: ta35TachKvar + ta22TachKvar,
+          v35: { bo: ta35Bo, kvar: ta35Kvar, tachBo: ta35TachBo, tachKvar: ta35TachKvar },
+          v22: { bo: ta22Bo, kvar: ta22Kvar, tachBo: ta22TachBo, tachKvar: ta22TachKvar },
+        },
+        ha: {
+          tongBo: haTongBo,
+          tongKvar: haTongKvar,
+          tachBo: haTachBo,
+          tachKvar: haTachKvar,
+          vhBo: haTongBo - haTachBo,
+          vhKvar: haTongKvar - haTachKvar,
+        },
+      },
+    };
+  }
+
+  function computeLiveMba(data) {
+    const active = data.mba.filter((m) => !(m.tinhTrangVH || '').toLowerCase().includes('chưa sử dụng'));
+    const dl = active.filter((m) => m.taiSanMBA === 'ĐL');
+    const kh = active.filter((m) => m.taiSanMBA !== 'ĐL');
+    const dlKva = dl.reduce((s, x) => s + (Number(x.congSuat) || 0), 0);
+    const khKva = kh.reduce((s, x) => s + (Number(x.congSuat) || 0), 0);
+    const uniqTba = (arr) => new Set(arr.map((x) => (x.maTBA || x.tenTBA || '').trim()).filter(Boolean)).size;
+    const dlTba = uniqTba(dl) || dl.length;
+    const khTba = uniqTba(kh) || kh.length;
+    return {
+      tongTBA: dlTba + khTba,
+      tongMBA: dl.length + kh.length,
+      tongKVA: dlKva + khKva,
+      dl: { tba: dlTba, mba: dl.length, kva: dlKva },
+      kh: { tba: khTba, mba: kh.length, kva: khKva },
+    };
+  }
+
+  // Smart SheetJS parser for PMIS QLKTTBI-NPC 02 (Medium-voltage lines)
+  function parsePmis02Workbook(wb, currentDz) {
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+    const U = window.QLKTUtils;
+
+    // Look for the summary row belonging to Bình Lục / Tổng cộng
+    let targetRows = rows.filter((r) => {
+      const txt = U.norm(r.slice(0, 4).join(' '));
+      return txt.includes('binh luc') || txt.includes('tong cong') || txt === 'tong';
+    });
+    if (!targetRows.length) targetRows = rows;
+
+    // Detect header rows to map columns dynamically
+    const headerRows = rows.slice(0, 10);
+    const colLabels = [];
+    const maxCols = Math.max(...rows.slice(0, 15).map((r) => r.length), 0);
+    for (let c = 0; c < maxCols; c++) {
+      colLabels[c] = U.norm(headerRows.map((r) => r[c] || '').join(' '));
+    }
+
+    const updated = JSON.parse(JSON.stringify(currentDz));
+    let matchedFields = 0;
+
+    // Try matching column-oriented PMIS 02 table (row = Bình Lục / Tổng, cols = 35kV/22kV × ĐL/KH × TK/CN)
+    const summaryRow = targetRows[targetRows.length - 1] || [];
+    for (let c = 0; c < maxCols; c++) {
+      const lbl = colLabels[c];
+      const val = parseNum(summaryRow[c]);
+      if (!val) continue;
+      const is35 = lbl.includes('35');
+      const is22 = lbl.includes('22');
+      const isKH = lbl.includes('khach hang') || lbl.includes(' kh');
+      const isDL = lbl.includes('nganh dien') || lbl.includes('dien luc') || lbl.includes(' dl') || (!isKH && (lbl.includes('tren khong') || lbl.includes('cap ngam')));
+      const isCN = lbl.includes('cap ngam');
+      const isTK = lbl.includes('tren khong') || lbl.includes('dz') || lbl.includes('duong day');
+
+      if (is35 && isDL && isCN) { updated.v35.dl.capNgam = round2(val); matchedFields++; }
+      else if (is35 && isDL && isTK) { updated.v35.dl.trenKhong = round2(val); matchedFields++; }
+      else if (is35 && isKH && isCN) { updated.v35.kh.capNgam = round2(val); matchedFields++; }
+      else if (is35 && isKH && isTK) { updated.v35.kh.trenKhong = round2(val); matchedFields++; }
+      else if (is22 && isDL && isCN) { updated.v22.dl.capNgam = round2(val); matchedFields++; }
+      else if (is22 && isDL && isTK) { updated.v22.dl.trenKhong = round2(val); matchedFields++; }
+      else if (is22 && isKH && isCN) { updated.v22.kh.capNgam = round2(val); matchedFields++; }
+      else if (is22 && isKH && isTK) { updated.v22.kh.trenKhong = round2(val); matchedFields++; }
+    }
+
+    // Fallback: row-oriented PMIS 02 table (rows mention 35kV / 22kV)
+    if (matchedFields < 2) {
+      rows.forEach((r) => {
+        const txt = U.norm(r.slice(0, 4).join(' '));
+        const nums = r.slice(1).map(parseNum).filter((n) => n > 0 && n < 2000);
+        if (!nums.length) return;
+        if (txt.includes('35kv') && txt.includes('nganh dien')) {
+          updated.v35.dl.tong = round2(nums[0]);
+          if (nums[1]) updated.v35.dl.trenKhong = round2(nums[1]);
+          if (nums[2]) updated.v35.dl.capNgam = round2(nums[2]);
+          matchedFields++;
+        } else if (txt.includes('35kv') && txt.includes('khach hang')) {
+          updated.v35.kh.tong = round2(nums[0]);
+          if (nums[1]) updated.v35.kh.trenKhong = round2(nums[1]);
+          if (nums[2]) updated.v35.kh.capNgam = round2(nums[2]);
+          matchedFields++;
+        } else if (txt.includes('22kv') && txt.includes('nganh dien')) {
+          updated.v22.dl.tong = round2(nums[0]);
+          if (nums[1]) updated.v22.dl.trenKhong = round2(nums[1]);
+          if (nums[2]) updated.v22.dl.capNgam = round2(nums[2]);
+          matchedFields++;
+        } else if (txt.includes('22kv') && txt.includes('khach hang')) {
+          updated.v22.kh.tong = round2(nums[0]);
+          if (nums[1]) updated.v22.kh.trenKhong = round2(nums[1]);
+          if (nums[2]) updated.v22.kh.capNgam = round2(nums[2]);
+          matchedFields++;
+        }
+      });
+    }
+
+    if (matchedFields > 0) {
+      if (updated.v35.dl.trenKhong && updated.v35.dl.capNgam && !updated.v35.dl.tong) {
+        updated.v35.dl.tong = round2(updated.v35.dl.trenKhong + updated.v35.dl.capNgam);
+      }
+      if (updated.v35.kh.trenKhong && updated.v35.kh.capNgam) {
+        updated.v35.kh.tong = round2(updated.v35.kh.trenKhong + updated.v35.kh.capNgam);
+      }
+      if (updated.v22.dl.trenKhong && updated.v22.dl.capNgam) {
+        updated.v22.dl.tong = round2(updated.v22.dl.trenKhong + updated.v22.dl.capNgam);
+      }
+      if (updated.v22.kh.trenKhong && updated.v22.kh.capNgam) {
+        updated.v22.kh.tong = round2(updated.v22.kh.trenKhong + updated.v22.kh.capNgam);
+      }
+      updated.v35.tong = round2(updated.v35.dl.tong + updated.v35.kh.tong);
+      updated.v22.tong = round2(updated.v22.dl.tong + updated.v22.kh.tong);
+      updated.tong = round2(updated.v35.tong + updated.v22.tong);
+    }
+
+    return { updated, matchedFields };
+  }
+
+  // Smart SheetJS parser for PMIS QLKTTBI-NPC 01 (Substations & Transformers)
+  function parsePmis01Workbook(wb, currentTba) {
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+    const U = window.QLKTUtils;
+
+    const headerRows = rows.slice(0, 10);
+    const maxCols = Math.max(...rows.slice(0, 15).map((r) => r.length), 0);
+    const colLabels = [];
+    for (let c = 0; c < maxCols; c++) {
+      colLabels[c] = U.norm(headerRows.map((r) => r[c] || '').join(' '));
+    }
+
+    const updated = JSON.parse(JSON.stringify(currentTba));
+    let matchedFields = 0;
+
+    // Look for Bình Lục / Tổng cộng row
+    const summaryRows = rows.filter((r) => {
+      const t = U.norm(r.slice(0, 4).join(' '));
+      return t.includes('binh luc') || t.includes('tong cong') || t === 'tong';
+    });
+    const row = summaryRows[summaryRows.length - 1];
+    if (row) {
+      for (let c = 0; c < maxCols; c++) {
+        const lbl = colLabels[c];
+        const val = parseNum(row[c]);
+        if (!val) continue;
+        const isKH = lbl.includes('khach hang') || lbl.includes('chuyen dung') || lbl.includes(' kh');
+        const isDL = lbl.includes('nganh dien') || lbl.includes('cong cong') || lbl.includes('dien luc') || lbl.includes(' dl');
+        if (isDL && lbl.includes('tba')) { updated.dl.tba = Math.round(val); matchedFields++; }
+        else if (isDL && lbl.includes('mba')) { updated.dl.mba = Math.round(val); matchedFields++; }
+        else if (isDL && (lbl.includes('kva') || lbl.includes('cong suat'))) { updated.dl.kva = Math.round(val); matchedFields++; }
+        else if (isKH && lbl.includes('tba')) { updated.kh.tba = Math.round(val); matchedFields++; }
+        else if (isKH && lbl.includes('mba')) { updated.kh.mba = Math.round(val); matchedFields++; }
+        else if (isKH && (lbl.includes('kva') || lbl.includes('cong suat'))) { updated.kh.kva = Math.round(val); matchedFields++; }
+      }
+    }
+
+    if (matchedFields > 0) {
+      updated.tongTBA = updated.dl.tba + updated.kh.tba;
+      updated.tongMBA = updated.dl.mba + updated.kh.mba;
+      updated.tongKVA = updated.dl.kva + updated.kh.kva;
+    }
+    return { updated, matchedFields };
+  }
+
+  // Generate exact official plain text (matches user's exact format for Zalo/D-Office/Word!)
+  function buildPlainTextReport(R) {
+    const U = window.QLKTUtils;
+    const f2 = (n) => U.fmtNum(n, 2);
+    const f0 = (n) => U.fmtNum(n, 0);
+    return [
+      `BÁO CÁO TỔNG HỢP HIỆN TRẠNG KỸ THUẬT LƯỚI ĐIỆN — ${R.kyBaoCao.toUpperCase()}`,
+      `Đơn vị: ${R.donVi}`,
+      ``,
+      `a. Đường dây trung thế: Tổng chiều dài ${f2(R.dz.tong)} km trong đó:`,
+      `- Đường dây 35kV: tổng chiều dài ${f2(R.dz.v35.tong)} km trong đó:`,
+      `  + Tài sản ngành điện là: ${f2(R.dz.v35.dl.tong)} km (Đường dây trên không: ${f2(R.dz.v35.dl.trenKhong)} km, cáp ngầm ${f2(R.dz.v35.dl.capNgam)} km)`,
+      `  + Tài sản khách hàng là: ${f2(R.dz.v35.kh.tong)} km (Đường dây trên không: ${f2(R.dz.v35.kh.trenKhong)} km, cáp ngầm ${f2(R.dz.v35.kh.capNgam)} km)`,
+      `- Đường dây 22kV: tổng chiều dài ${f2(R.dz.v22.tong)} km trong đó:`,
+      `  + Tài sản ngành điện là: ${f2(R.dz.v22.dl.tong)} km (Đường dây trên không: ${f2(R.dz.v22.dl.trenKhong)} km, cáp ngầm ${f2(R.dz.v22.dl.capNgam)} km)`,
+      `  + Tài sản khách hàng là: ${f2(R.dz.v22.kh.tong)} km (Đường dây trên không: ${f2(R.dz.v22.kh.trenKhong)} km, cáp ngầm ${f2(R.dz.v22.kh.capNgam)} km)`,
+      ``,
+      `b. TBA: ${f0(R.tba.tongTBA)} TBA / ${f0(R.tba.tongMBA)} MBA với tổng công suất: ${f0(R.tba.tongKVA)} kVA`,
+      `Trong đó:`,
+      `  + Tài sản ngành điện là: ${f0(R.tba.dl.tba)} TBA / ${f0(R.tba.dl.mba)} MBA tổng công suất = ${f0(R.tba.dl.kva)} kVA`,
+      `  + Tài sản khách hàng: ${f0(R.tba.kh.tba)} TBA / ${f0(R.tba.kh.mba)} MBA tổng công suất = ${f0(R.tba.kh.kva)} kVA.`,
+      ``,
+      `c. Máy cắt: Tổng ${f0(R.mayCat.tong)} máy: Recloser ${f0(R.mayCat.recloser.tong)} máy, LBS ${f0(R.mayCat.lbs.tong)} máy`,
+      `  + Recloser 35kV = ${f0(R.mayCat.recloser.v35.tong)} (ĐL = ${f0(R.mayCat.recloser.v35.dl)}; KH = ${f0(R.mayCat.recloser.v35.kh)})`,
+      `  + Recloser 22kV = ${f0(R.mayCat.recloser.v22.tong)} (ĐL = ${f0(R.mayCat.recloser.v22.dl)}; KH = ${f0(R.mayCat.recloser.v22.kh)})`,
+      `  + LBS 35kV = ${f0(R.mayCat.lbs.v35.tong)} (ĐL)`,
+      `  + LBS 22kV = ${f0(R.mayCat.lbs.v22.tong)} (ĐL)`,
+      ``,
+      `d. Hệ thống Tụ bù:`,
+      `- Tụ bù Trung Áp: Có ${f0(R.tuBu.ta.tongBo)} bộ - dung lượng ${f0(R.tuBu.ta.tongKvar)} kVAr (đang tách ra khỏi vận hành ${f0(R.tuBu.ta.tachBo)} bộ, dung lượng tách ra ${f0(R.tuBu.ta.tachKvar)} kVAr)`,
+      `  + 35kV = ${f0(R.tuBu.ta.v35.bo)} bộ - dung lượng ${f0(R.tuBu.ta.v35.kvar)} kVAr${R.tuBu.ta.v35.tachBo ? ` (đang tách ra khỏi vận hành ${f0(R.tuBu.ta.v35.tachBo)} bộ, dung lượng tách ra ${f0(R.tuBu.ta.v35.tachKvar)} kVAr${R.tuBu.ta.ghiChuTach ? ': ' + R.tuBu.ta.ghiChuTach : ''})` : ''}`,
+      `  + 22kV = ${f0(R.tuBu.ta.v22.bo)} bộ - dung lượng ${f0(R.tuBu.ta.v22.kvar)} kVAr.`,
+      `- Tụ bù Hạ Áp: ${f0(R.tuBu.ha.tongBo)} bộ - dung lượng ${f0(R.tuBu.ha.tongKvar)} kVAr (đang vận hành ${f0(R.tuBu.ha.vhBo)} bộ - ${f0(R.tuBu.ha.vhKvar)} kVAr; đang tách ra khỏi vận hành ${f0(R.tuBu.ha.tachBo)} bộ - dung lượng tách ${f0(R.tuBu.ha.tachKvar)} kVAr).`,
+    ].join('\n');
+  }
+
+  // Generate clean A4 Vietnamese EVN HTML Document (for live preview, Word .doc & Print/PDF)
+  function buildOfficialDocHtml(R) {
+    const U = window.QLKTUtils;
+    const f2 = (n) => U.fmtNum(n, 2);
+    const f0 = (n) => U.fmtNum(n, 0);
+    const today = new Date();
+    const dateLine = `Bình Lục, ngày ${String(today.getDate()).padStart(2, '0')} tháng ${String(today.getMonth() + 1).padStart(2, '0')} năm ${today.getFullYear()}`;
+    return `
+      <div class="evn-doc">
+        <table class="evn-doc-hdr">
+          <tr>
+            <td style="width:46%;text-align:center">
+              <div style="font-size:12px">${U.esc(R.donViCapTren)}</div>
+              <div style="font-weight:700;font-size:12.5px">${U.esc(R.donVi)}</div>
+              <div style="width:90px;height:1px;background:#000;margin:4px auto"></div>
+            </td>
+            <td style="width:54%;text-align:center">
+              <div style="font-weight:700;font-size:12.5px">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+              <div style="font-weight:700;font-size:12.5px">Độc lập - Tự do - Hạnh phúc</div>
+              <div style="width:130px;height:1px;background:#000;margin:4px auto"></div>
+              <div style="font-style:italic;font-size:12px;margin-top:4px">${dateLine}</div>
+            </td>
+          </tr>
+        </table>
+
+        <h2 class="evn-doc-title">BÁO CÁO TỔNG HỢP HIỆN TRẠNG KỸ THUẬT LƯỚI ĐIỆN</h2>
+        <div class="evn-doc-sub">Kỳ báo cáo: <b>${U.esc(R.kyBaoCao)}</b> (Tổng hợp từ PMIS QLKTTBI-NPC 01/02 &amp; QLKT Bình Lục)</div>
+
+        <p><b>a. Đường dây trung thế:</b> Tổng chiều dài <b>${f2(R.dz.tong)} km</b>, trong đó:</p>
+        <table class="evn-doc-table">
+          <thead>
+            <tr>
+              <th>Hạng mục</th>
+              <th style="text-align:right">Tổng chiều dài (km)</th>
+              <th style="text-align:right">ĐZ trên không (km)</th>
+              <th style="text-align:right">Cáp ngầm (km)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Đường dây 35 kV</b></td><td style="text-align:right"><b>${f2(R.dz.v35.tong)}</b></td><td style="text-align:right">—</td><td style="text-align:right">—</td></tr>
+            <tr><td style="padding-left:18px">+ Tài sản ngành điện</td><td style="text-align:right">${f2(R.dz.v35.dl.tong)}</td><td style="text-align:right">${f2(R.dz.v35.dl.trenKhong)}</td><td style="text-align:right">${f2(R.dz.v35.dl.capNgam)}</td></tr>
+            <tr><td style="padding-left:18px">+ Tài sản khách hàng</td><td style="text-align:right">${f2(R.dz.v35.kh.tong)}</td><td style="text-align:right">${f2(R.dz.v35.kh.trenKhong)}</td><td style="text-align:right">${f2(R.dz.v35.kh.capNgam)}</td></tr>
+            <tr><td><b>Đường dây 22 kV</b></td><td style="text-align:right"><b>${f2(R.dz.v22.tong)}</b></td><td style="text-align:right">—</td><td style="text-align:right">—</td></tr>
+            <tr><td style="padding-left:18px">+ Tài sản ngành điện</td><td style="text-align:right">${f2(R.dz.v22.dl.tong)}</td><td style="text-align:right">${f2(R.dz.v22.dl.trenKhong)}</td><td style="text-align:right">${f2(R.dz.v22.dl.capNgam)}</td></tr>
+            <tr><td style="padding-left:18px">+ Tài sản khách hàng</td><td style="text-align:right">${f2(R.dz.v22.kh.tong)}</td><td style="text-align:right">${f2(R.dz.v22.kh.trenKhong)}</td><td style="text-align:right">${f2(R.dz.v22.kh.capNgam)}</td></tr>
+          </tbody>
+        </table>
+
+        <p><b>b. Trạm biến áp &amp; MBA:</b> Tổng <b>${f0(R.tba.tongTBA)} TBA / ${f0(R.tba.tongMBA)} MBA</b> với tổng công suất <b>${f0(R.tba.tongKVA)} kVA</b>:</p>
+        <table class="evn-doc-table">
+          <thead><tr><th>Phân loại tài sản</th><th style="text-align:right">Số TBA</th><th style="text-align:right">Số MBA</th><th style="text-align:right">Tổng công suất (kVA)</th></tr></thead>
+          <tbody>
+            <tr><td>Tài sản ngành điện</td><td style="text-align:right">${f0(R.tba.dl.tba)}</td><td style="text-align:right">${f0(R.tba.dl.mba)}</td><td style="text-align:right">${f0(R.tba.dl.kva)}</td></tr>
+            <tr><td>Tài sản khách hàng</td><td style="text-align:right">${f0(R.tba.kh.tba)}</td><td style="text-align:right">${f0(R.tba.kh.mba)}</td><td style="text-align:right">${f0(R.tba.kh.kva)}</td></tr>
+            <tr><td><b>Tổng cộng</b></td><td style="text-align:right"><b>${f0(R.tba.tongTBA)}</b></td><td style="text-align:right"><b>${f0(R.tba.tongMBA)}</b></td><td style="text-align:right"><b>${f0(R.tba.tongKVA)}</b></td></tr>
+          </tbody>
+        </table>
+
+        <p><b>c. Máy cắt (Recloser &amp; LBS):</b> Tổng <b>${f0(R.mayCat.tong)} máy</b> (Recloser <b>${f0(R.mayCat.recloser.tong)}</b> máy, LBS <b>${f0(R.mayCat.lbs.tong)}</b> máy):</p>
+        <ul class="evn-doc-list">
+          <li>Recloser 35kV = <b>${f0(R.mayCat.recloser.v35.tong)}</b> (ĐL = ${f0(R.mayCat.recloser.v35.dl)}; KH = ${f0(R.mayCat.recloser.v35.kh)})</li>
+          <li>Recloser 22kV = <b>${f0(R.mayCat.recloser.v22.tong)}</b> (ĐL = ${f0(R.mayCat.recloser.v22.dl)}; KH = ${f0(R.mayCat.recloser.v22.kh)})</li>
+          <li>LBS 35kV = <b>${f0(R.mayCat.lbs.v35.tong)}</b> (ĐL); LBS 22kV = <b>${f0(R.mayCat.lbs.v22.tong)}</b> (ĐL)</li>
+        </ul>
+
+        <p><b>d. Hệ thống Tụ bù Trung áp &amp; Hạ áp:</b></p>
+        <ul class="evn-doc-list">
+          <li><b>Tụ bù Trung áp:</b> Có <b>${f0(R.tuBu.ta.tongBo)} bộ</b> — dung lượng <b>${f0(R.tuBu.ta.tongKvar)} kVAr</b> (đang tách ra khỏi vận hành <b>${f0(R.tuBu.ta.tachBo)} bộ</b> — <b>${f0(R.tuBu.ta.tachKvar)} kVAr</b>):
+            <br/>+ 35kV: <b>${f0(R.tuBu.ta.v35.bo)} bộ</b> — ${f0(R.tuBu.ta.v35.kvar)} kVAr${R.tuBu.ta.v35.tachBo ? ` (đang tách ${f0(R.tuBu.ta.v35.tachBo)} bộ / ${f0(R.tuBu.ta.v35.tachKvar)} kVAr: ${U.esc(R.tuBu.ta.ghiChuTach)})` : ''}.
+            <br/>+ 22kV: <b>${f0(R.tuBu.ta.v22.bo)} bộ</b> — ${f0(R.tuBu.ta.v22.kvar)} kVAr.
+          </li>
+          <li><b>Tụ bù Hạ áp:</b> Tổng <b>${f0(R.tuBu.ha.tongBo)} bộ</b> — dung lượng <b>${f0(R.tuBu.ha.tongKvar)} kVAr</b> (đang vận hành ${f0(R.tuBu.ha.vhBo)} bộ / ${f0(R.tuBu.ha.vhKvar)} kVAr; đang tách ra khỏi vận hành <b>${f0(R.tuBu.ha.tachBo)} bộ</b> — dung lượng tách <b>${f0(R.tuBu.ha.tachKvar)} kVAr</b>).</li>
+        </ul>
+
+        <table class="evn-doc-sign">
+          <tr>
+            <td style="width:50%;text-align:center">
+              <b>NGƯỜI LẬP BÁO CÁO</b><br/><br/><br/>
+              <b>${U.esc(R.nguoiLap || '')}</b>
+            </td>
+            <td style="width:50%;text-align:center">
+              <b>LÃNH ĐẠO ĐƠN VỊ</b><br/><br/><br/>
+              <b>${U.esc(R.lanhDao || '')}</b>
+            </td>
+          </tr>
+        </table>
+      </div>
+    `;
+  }
+
+  function exportWordDoc(R) {
+    const htmlContent = `
+      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+      <head><meta charset="utf-8"><title>Báo cáo Kỹ thuật ${R.kyBaoCao}</title>
+      <style>
+        body { font-family: "Times New Roman", serif; font-size: 13pt; line-height: 1.4; color: #000; }
+        .evn-doc-hdr, .evn-doc-sign { width: 100%; border-collapse: collapse; margin-bottom: 12px; }
+        .evn-doc-title { text-align: center; font-size: 15pt; font-weight: bold; margin: 12px 0 4px; }
+        .evn-doc-sub { text-align: center; font-style: italic; margin-bottom: 14px; font-size: 12pt; }
+        .evn-doc-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 12pt; }
+        .evn-doc-table th, .evn-doc-table td { border: 1px solid #333; padding: 5px 7px; }
+        .evn-doc-table th { background: #e8f0fe; }
+        .evn-doc-list { margin: 4px 0 10px 20px; }
+        .evn-doc-sign { margin-top: 24px; }
+      </style></head>
+      <body>${buildOfficialDocHtml(R)}</body></html>`;
+    const blob = new Blob(['\uFEFF' + htmlContent], { type: 'application/msword;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safePeriod = R.kyBaoCao.replace(/[^a-zA-Z0-9]+/g, '_');
+    a.href = url;
+    a.download = `BaoCao_TongHop_KyThuat_${safePeriod}.doc`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportExcelWorkbook(R, data) {
+    if (typeof XLSX === 'undefined') {
+      window.QLKTUtils.showToast('Chưa tải được thư viện SheetJS để xuất .xlsx.', 'error');
+      return;
+    }
+    const wb = XLSX.utils.book_new();
+    const overrides = window.QLKTAuth ? window.QLKTAuth.getCapOverrides() : {};
+
+    // Sheet 1: Tổng hợp hiện trạng kỹ thuật
+    const s1 = [
+      [R.donViCapTren],
+      [R.donVi],
+      [`BÁO CÁO TỔNG HỢP HIỆN TRẠNG KỸ THUẬT LƯỚI ĐIỆN — ${R.kyBaoCao}`],
+      [],
+      ['Hạng mục', 'Chỉ tiêu 1', 'Chỉ tiêu 2', 'Chỉ tiêu 3', 'Ghi chú'],
+      ['a. Đường dây trung thế (km)', R.dz.tong, '', '', 'Tổng chiều dài ĐZ trung thế'],
+      ['  - Đường dây 35 kV', R.dz.v35.tong, '', '', ''],
+      ['    + Tài sản ngành điện 35 kV', R.dz.v35.dl.tong, `Trên không: ${R.dz.v35.dl.trenKhong}`, `Cáp ngầm: ${R.dz.v35.dl.capNgam}`, ''],
+      ['    + Tài sản khách hàng 35 kV', R.dz.v35.kh.tong, `Trên không: ${R.dz.v35.kh.trenKhong}`, `Cáp ngầm: ${R.dz.v35.kh.capNgam}`, ''],
+      ['  - Đường dây 22 kV', R.dz.v22.tong, '', '', ''],
+      ['    + Tài sản ngành điện 22 kV', R.dz.v22.dl.tong, `Trên không: ${R.dz.v22.dl.trenKhong}`, `Cáp ngầm: ${R.dz.v22.dl.capNgam}`, ''],
+      ['    + Tài sản khách hàng 22 kV', R.dz.v22.kh.tong, `Trên không: ${R.dz.v22.kh.trenKhong}`, `Cáp ngầm: ${R.dz.v22.kh.capNgam}`, ''],
+      [],
+      ['b. Trạm biến áp & MBA', 'Số TBA', 'Số MBA', 'Tổng công suất (kVA)', ''],
+      ['  + Tài sản ngành điện', R.tba.dl.tba, R.tba.dl.mba, R.tba.dl.kva, ''],
+      ['  + Tài sản khách hàng', R.tba.kh.tba, R.tba.kh.mba, R.tba.kh.kva, ''],
+      ['  Tổng cộng TBA/MBA', R.tba.tongTBA, R.tba.tongMBA, R.tba.tongKVA, ''],
+      [],
+      ['c. Máy cắt (Recloser & LBS)', 'Cấp 35 kV', 'Cấp 22 kV', 'Tổng (máy)', 'Chi tiết ĐL / KH'],
+      ['  + Recloser', R.mayCat.recloser.v35.tong, R.mayCat.recloser.v22.tong, R.mayCat.recloser.tong, `35kV(ĐL:${R.mayCat.recloser.v35.dl},KH:${R.mayCat.recloser.v35.kh}); 22kV(ĐL:${R.mayCat.recloser.v22.dl},KH:${R.mayCat.recloser.v22.kh})`],
+      ['  + LBS', R.mayCat.lbs.v35.tong, R.mayCat.lbs.v22.tong, R.mayCat.lbs.tong, '100% Tài sản ĐL'],
+      ['  Tổng máy cắt', R.mayCat.recloser.v35.tong + R.mayCat.lbs.v35.tong, R.mayCat.recloser.v22.tong + R.mayCat.lbs.v22.tong, R.mayCat.tong, ''],
+      [],
+      ['d. Hệ thống Tụ bù', 'Tổng số bộ', 'Tổng dung lượng (kVAr)', 'Tách khỏi VH (bộ / kVAr)', 'Ghi chú'],
+      ['  - Tụ bù Trung áp (tổng)', R.tuBu.ta.tongBo, R.tuBu.ta.tongKvar, `${R.tuBu.ta.tachBo} bộ / ${R.tuBu.ta.tachKvar} kVAr`, R.tuBu.ta.ghiChuTach],
+      ['    + Trung áp 35 kV', R.tuBu.ta.v35.bo, R.tuBu.ta.v35.kvar, `${R.tuBu.ta.v35.tachBo} bộ / ${R.tuBu.ta.v35.tachKvar} kVAr`, ''],
+      ['    + Trung áp 22 kV', R.tuBu.ta.v22.bo, R.tuBu.ta.v22.kvar, `${R.tuBu.ta.v22.tachBo} bộ / ${R.tuBu.ta.v22.tachKvar} kVAr`, ''],
+      ['  - Tụ bù Hạ áp', R.tuBu.ha.tongBo, R.tuBu.ha.tongKvar, `${R.tuBu.ha.tachBo} bộ / ${R.tuBu.ha.tachKvar} kVAr`, `Đang VH: ${R.tuBu.ha.vhBo} bộ / ${R.tuBu.ha.vhKvar} kVAr`],
+    ];
+    const ws1 = XLSX.utils.aoa_to_sheet(s1);
+    ws1['!cols'] = [{ wch: 34 }, { wch: 16 }, { wch: 24 }, { wch: 24 }, { wch: 46 }];
+    XLSX.utils.book_append_sheet(wb, ws1, '1_TongHop_KyThuat');
+
+    // Sheet 2: Recloser & LBS
+    const s2 = [
+      ['Loại thiết bị', 'Lộ cấp điện', 'Cấp điện áp', 'Tình trạng vận hành', 'Tên thiết bị mới 2026', 'Thời gian TN gần nhất', 'Hãng sản xuất', 'Ngày vận hành', 'Phương thức kết nối'],
+      ...data.recloser.map((r) => [r.loaiTB, r.loCapDien, r.capDienAp, r.tinhTrangVH || 'VHBT', r.ten2026, r.ngayTN, r.hangSX, r.ngayVH, r.phuongThucKN]),
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s2), '2_Recloser_LBS');
+
+    // Sheet 3: Tụ bù Trung áp
+    const s3 = [
+      ['STT', 'Đường dây', 'Tên tụ bù', 'Số bộ', 'Số bình', 'Dung lượng bình (kVAR)', 'Tổng dung lượng (kVAR)', 'Ngày đưa vào VH', 'Tình trạng vận hành'],
+      ...data.tuBuTA.map((t) => {
+        const k = `ta:${t.stt}|${t.duongDay}|${t.tenThietBi}`;
+        return [t.stt, t.duongDay, t.tenThietBi, t.soBoVH, t.soBinhVH, t.dungLuongBinh, t.tongDungLuong, t.ngayVH, overrides[k] ? overrides[k].value : (t.tinhTrangVH || 'VHBT')];
+      }),
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s3), '3_TuBu_TrungAp');
+
+    // Sheet 4: Tụ bù Hạ áp (sorted A-Z by TBA)
+    const haSorted = [...data.tuBuHA].sort((a, b) => String(a.tba || '').localeCompare(String(b.tba || ''), 'vi', { numeric: true }));
+    const s4 = [
+      ['STT', 'Cột', 'TBA', 'Dung lượng tụ (kVAr)', 'Xã', 'Tổ QL', 'Tình trạng vận hành'],
+      ...haSorted.map((t) => {
+        const k = `ha:${t.stt}|${t.tba}|${t.cot}`;
+        return [t.stt, t.cot, t.tba, t.dungLuong, t.xa, t.toQL, overrides[k] ? overrides[k].value : (t.tinhTrangVH || '')];
+      }),
+    ];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s4), '4_TuBu_HaAp');
+
+    const safePeriod = R.kyBaoCao.replace(/[^a-zA-Z0-9]+/g, '_');
+    XLSX.writeFile(wb, `BaoCao_TongHop_KyThuat_${safePeriod}.xlsx`);
+  }
+
+  function render(container, data) {
+    const U = window.QLKTUtils;
+    let R = getActiveReport();
+
+    container.innerHTML = `
+      <div class="report-export-grid">
+        <!-- LEFT: PMIS Importer & Editable Form -->
+        <div class="no-print" style="display:flex;flex-direction:column;gap:16px">
+          <div class="panel" style="margin-bottom:0">
+            <div class="panel-header">
+              <h2 class="panel-title">📥 1. Nạp số liệu hàng tháng từ PMIS</h2>
+              <span class="badge badge-info">QLKTTBI-NPC 01 &amp; 02</span>
+            </div>
+            <div class="panel-body">
+              <div class="pmis-drop-grid">
+                <label class="pmis-upload-box" for="filePmis02">
+                  <div class="fw-700" style="color:var(--primary)">📂 Nạp PMIS 02 — Đường dây trung thế</div>
+                  <div class="text-muted" style="font-size:11.5px;margin-top:3px">QLKTTBI-NPC 02 (.xls / .xlsx)</div>
+                  <input id="filePmis02" type="file" accept=".xls,.xlsx,.csv" class="hidden" />
+                </label>
+                <label class="pmis-upload-box" for="filePmis01">
+                  <div class="fw-700" style="color:var(--primary)">📂 Nạp PMIS 01 — Trạm &amp; Máy biến áp</div>
+                  <div class="text-muted" style="font-size:11.5px;margin-top:3px">QLKTTBI-NPC 01 (.xls / .xlsx)</div>
+                  <input id="filePmis01" type="file" accept=".xls,.xlsx,.csv" class="hidden" />
+                </label>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">
+                <button class="btn btn-secondary btn-sm" id="btnAutoMbaWeb">⚡ Lấy TBA/MBA từ Web</button>
+                <button class="btn btn-secondary btn-sm" id="btnAutoEquipWeb">🔄 Tính lại Máy cắt &amp; Tụ bù từ Web</button>
+                <button class="btn btn-ghost btn-sm" id="btnResetDefault">↺ Khôi phục số liệu mẫu chuẩn</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-bottom:0">
+            <div class="panel-header">
+              <h2 class="panel-title">✏️ 2. Kiểm tra &amp; Chỉnh sửa Số liệu Kỳ báo cáo</h2>
+            </div>
+            <div class="panel-body" id="reportFormWrap"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Live EVN Preview & 1-Click Exports -->
+        <div style="display:flex;flex-direction:column;gap:14px">
+          <div class="panel no-print" style="margin-bottom:0">
+            <div class="panel-header">
+              <h2 class="panel-title">📤 3. Xuất Báo cáo &amp; Cập nhật Tổng quan</h2>
+            </div>
+            <div class="panel-body" style="display:flex;flex-wrap:wrap;gap:8px">
+              <button class="btn btn-primary" id="btnSaveOverview">💾 Lưu &amp; Cập nhật Tổng quan</button>
+              <button class="btn btn-secondary" id="btnCopyText">📋 Sao chép (Zalo / D-Office)</button>
+              <button class="btn btn-secondary" id="btnExportWord">📘 Xuất Word (.doc)</button>
+              <button class="btn btn-secondary" id="btnExportXlsx">📗 Xuất Excel (.xlsx)</button>
+              <button class="btn btn-secondary" id="btnPrintPdf">🖨️ In / Lưu PDF</button>
+            </div>
+          </div>
+
+          <div class="panel print-target" style="margin-bottom:0">
+            <div class="panel-header no-print">
+              <h2 class="panel-title">👁️ Xem trước Văn bản Báo cáo chuẩn EVN</h2>
+              <span class="badge badge-success">Cập nhật tự động</span>
+            </div>
+            <div class="panel-body" id="reportPreviewBox" style="background:#fff;color:#111"></div>
+          </div>
+        </div>
+      </div>
+    `;
+
+    function recalcTotals() {
+      R.dz.v35.tong = round2(R.dz.v35.dl.tong + R.dz.v35.kh.tong);
+      R.dz.v22.tong = round2(R.dz.v22.dl.tong + R.dz.v22.kh.tong);
+      R.dz.tong = round2(R.dz.v35.tong + R.dz.v22.tong);
+
+      R.tba.tongTBA = Math.round(R.tba.dl.tba + R.tba.kh.tba);
+      R.tba.tongMBA = Math.round(R.tba.dl.mba + R.tba.kh.mba);
+      R.tba.tongKVA = Math.round(R.tba.dl.kva + R.tba.kh.kva);
+
+      R.mayCat.recloser.v35.tong = Math.round(R.mayCat.recloser.v35.dl + R.mayCat.recloser.v35.kh);
+      R.mayCat.recloser.v22.tong = Math.round(R.mayCat.recloser.v22.dl + R.mayCat.recloser.v22.kh);
+      R.mayCat.recloser.tong = R.mayCat.recloser.v35.tong + R.mayCat.recloser.v22.tong;
+      R.mayCat.lbs.v35.tong = Math.round(R.mayCat.lbs.v35.dl);
+      R.mayCat.lbs.v22.tong = Math.round(R.mayCat.lbs.v22.dl);
+      R.mayCat.lbs.tong = R.mayCat.lbs.v35.tong + R.mayCat.lbs.v22.tong;
+      R.mayCat.tong = R.mayCat.recloser.tong + R.mayCat.lbs.tong;
+
+      R.tuBu.ta.tongBo = Math.round(R.tuBu.ta.v35.bo + R.tuBu.ta.v22.bo);
+      R.tuBu.ta.tongKvar = Math.round(R.tuBu.ta.v35.kvar + R.tuBu.ta.v22.kvar);
+      R.tuBu.ta.tachBo = Math.round(R.tuBu.ta.v35.tachBo + R.tuBu.ta.v22.tachBo);
+      R.tuBu.ta.tachKvar = Math.round(R.tuBu.ta.v35.tachKvar + R.tuBu.ta.v22.tachKvar);
+
+      R.tuBu.ha.vhBo = Math.max(0, Math.round(R.tuBu.ha.tongBo - R.tuBu.ha.tachBo));
+      R.tuBu.ha.vhKvar = Math.max(0, Math.round(R.tuBu.ha.tongKvar - R.tuBu.ha.tachKvar));
+    }
+
+    function updatePreview() {
+      recalcTotals();
+      container.querySelector('#reportPreviewBox').innerHTML = buildOfficialDocHtml(R);
+    }
+
+    function drawForm() {
+      const wrap = container.querySelector('#reportFormWrap');
+      wrap.innerHTML = `
+        <div class="rf-row-3">
+          <div class="form-group"><label>Kỳ báo cáo</label><input class="input" data-path="kyBaoCao" value="${U.esc(R.kyBaoCao)}" /></div>
+          <div class="form-group"><label>Người lập</label><input class="input" data-path="nguoiLap" value="${U.esc(R.nguoiLap || '')}" /></div>
+          <div class="form-group"><label>Lãnh đạo ký</label><input class="input" data-path="lanhDao" value="${U.esc(R.lanhDao || '')}" /></div>
+        </div>
+
+        <div class="rf-sec">a. Đường dây trung thế (km) — PMIS 02</div>
+        <div class="rf-row-3">
+          <div class="form-group"><label>35kV ĐL — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.tong" value="${R.dz.v35.dl.tong}" /></div>
+          <div class="form-group"><label>35kV ĐL — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.trenKhong" value="${R.dz.v35.dl.trenKhong}" /></div>
+          <div class="form-group"><label>35kV ĐL — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.dl.capNgam" value="${R.dz.v35.dl.capNgam}" /></div>
+        </div>
+        <div class="rf-row-3">
+          <div class="form-group"><label>35kV KH — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.tong" value="${R.dz.v35.kh.tong}" /></div>
+          <div class="form-group"><label>35kV KH — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.trenKhong" value="${R.dz.v35.kh.trenKhong}" /></div>
+          <div class="form-group"><label>35kV KH — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v35.kh.capNgam" value="${R.dz.v35.kh.capNgam}" /></div>
+        </div>
+        <div class="rf-row-3">
+          <div class="form-group"><label>22kV ĐL — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.tong" value="${R.dz.v22.dl.tong}" /></div>
+          <div class="form-group"><label>22kV ĐL — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.trenKhong" value="${R.dz.v22.dl.trenKhong}" /></div>
+          <div class="form-group"><label>22kV ĐL — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.dl.capNgam" value="${R.dz.v22.dl.capNgam}" /></div>
+        </div>
+        <div class="rf-row-3">
+          <div class="form-group"><label>22kV KH — Tổng</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.tong" value="${R.dz.v22.kh.tong}" /></div>
+          <div class="form-group"><label>22kV KH — Trên không</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.trenKhong" value="${R.dz.v22.kh.trenKhong}" /></div>
+          <div class="form-group"><label>22kV KH — Cáp ngầm</label><input type="number" step="0.01" class="input mono" data-num="dz.v22.kh.capNgam" value="${R.dz.v22.kh.capNgam}" /></div>
+        </div>
+
+        <div class="rf-sec">b. Trạm Biến Áp &amp; MBA — PMIS 01</div>
+        <div class="rf-row-3">
+          <div class="form-group"><label>TBA Ngành điện</label><input type="number" class="input mono" data-num="tba.dl.tba" value="${R.tba.dl.tba}" /></div>
+          <div class="form-group"><label>MBA Ngành điện</label><input type="number" class="input mono" data-num="tba.dl.mba" value="${R.tba.dl.mba}" /></div>
+          <div class="form-group"><label>Công suất ĐL (kVA)</label><input type="number" class="input mono" data-num="tba.dl.kva" value="${R.tba.dl.kva}" /></div>
+        </div>
+        <div class="rf-row-3">
+          <div class="form-group"><label>TBA Khách hàng</label><input type="number" class="input mono" data-num="tba.kh.tba" value="${R.tba.kh.tba}" /></div>
+          <div class="form-group"><label>MBA Khách hàng</label><input type="number" class="input mono" data-num="tba.kh.mba" value="${R.tba.kh.mba}" /></div>
+          <div class="form-group"><label>Công suất KH (kVA)</label><input type="number" class="input mono" data-num="tba.kh.kva" value="${R.tba.kh.kva}" /></div>
+        </div>
+
+        <div class="rf-sec">c. Máy cắt (Recloser &amp; LBS)</div>
+        <div class="rf-row-3">
+          <div class="form-group"><label>Recloser 35kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.recloser.v35.dl" value="${R.mayCat.recloser.v35.dl}" /></div>
+          <div class="form-group"><label>Recloser 35kV (KH)</label><input type="number" class="input mono" data-num="mayCat.recloser.v35.kh" value="${R.mayCat.recloser.v35.kh}" /></div>
+          <div class="form-group"><label>LBS 35kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.lbs.v35.dl" value="${R.mayCat.lbs.v35.dl}" /></div>
+        </div>
+        <div class="rf-row-3">
+          <div class="form-group"><label>Recloser 22kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.recloser.v22.dl" value="${R.mayCat.recloser.v22.dl}" /></div>
+          <div class="form-group"><label>Recloser 22kV (KH)</label><input type="number" class="input mono" data-num="mayCat.recloser.v22.kh" value="${R.mayCat.recloser.v22.kh}" /></div>
+          <div class="form-group"><label>LBS 22kV (ĐL)</label><input type="number" class="input mono" data-num="mayCat.lbs.v22.dl" value="${R.mayCat.lbs.v22.dl}" /></div>
+        </div>
+
+        <div class="rf-sec">d. Tụ bù Trung áp &amp; Hạ áp</div>
+        <div class="rf-row-4">
+          <div class="form-group"><label>Tụ TA 35kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.bo" value="${R.tuBu.ta.v35.bo}" /></div>
+          <div class="form-group"><label>DL 35kV (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.kvar" value="${R.tuBu.ta.v35.kvar}" /></div>
+          <div class="form-group"><label>Tách 35kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.tachBo" value="${R.tuBu.ta.v35.tachBo}" /></div>
+          <div class="form-group"><label>Tách (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v35.tachKvar" value="${R.tuBu.ta.v35.tachKvar}" /></div>
+        </div>
+        <div class="rf-row-4">
+          <div class="form-group"><label>Tụ TA 22kV (bộ)</label><input type="number" class="input mono" data-num="tuBu.ta.v22.bo" value="${R.tuBu.ta.v22.bo}" /></div>
+          <div class="form-group"><label>DL 22kV (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ta.v22.kvar" value="${R.tuBu.ta.v22.kvar}" /></div>
+          <div class="form-group"><label>Tụ HA tổng (bộ)</label><input type="number" class="input mono" data-num="tuBu.ha.tongBo" value="${R.tuBu.ha.tongBo}" /></div>
+          <div class="form-group"><label>Tụ HA tổng (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ha.tongKvar" value="${R.tuBu.ha.tongKvar}" /></div>
+        </div>
+        <div class="rf-row-2">
+          <div class="form-group"><label>Tụ HA tách VH (bộ)</label><input type="number" class="input mono" data-num="tuBu.ha.tachBo" value="${R.tuBu.ha.tachBo}" /></div>
+          <div class="form-group"><label>Tụ HA tách VH (kVAr)</label><input type="number" class="input mono" data-num="tuBu.ha.tachKvar" value="${R.tuBu.ha.tachKvar}" /></div>
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>Ghi chú chi tiết Tụ TA tách khỏi vận hành</label>
+          <input class="input" data-path="tuBu.ta.ghiChuTach" value="${U.esc(R.tuBu.ta.ghiChuTach || '')}" />
+        </div>
+      `;
+
+      const setByPath = (obj, path, val) => {
+        const parts = path.split('.');
+        let cur = obj;
+        for (let i = 0; i < parts.length - 1; i++) cur = cur[parts[i]];
+        cur[parts[parts.length - 1]] = val;
+      };
+
+      wrap.querySelectorAll('input[data-path]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          setByPath(R, inp.getAttribute('data-path'), inp.value);
+          updatePreview();
+        });
+      });
+      wrap.querySelectorAll('input[data-num]').forEach((inp) => {
+        inp.addEventListener('input', () => {
+          setByPath(R, inp.getAttribute('data-num'), parseFloat(inp.value) || 0);
+          updatePreview();
+        });
+      });
+
+      updatePreview();
+    }
+
+    // Bind PMIS Excel upload handlers
+    container.querySelector('#filePmis02').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        U.showToast('Chưa tải được thư viện đọc Excel (SheetJS).', 'error');
+        return;
+      }
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const { updated, matchedFields } = parsePmis02Workbook(wb, R.dz);
+        if (matchedFields > 0) {
+          R.dz = updated;
+          drawForm();
+          U.showToast(`Đã nạp tự động ${matchedFields} chỉ tiêu từ PMIS 02 (${file.name}).`, 'success');
+        } else {
+          U.showToast('Không khớp mẫu cột tự động trong file này — bạn có thể điền nhanh trực tiếp vào bảng bên dưới.', 'error');
+        }
+      } catch (err) {
+        U.showToast('Lỗi đọc file Excel PMIS 02: ' + err.message, 'error');
+      }
+      e.target.value = '';
+    });
+
+    container.querySelector('#filePmis01').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        U.showToast('Chưa tải được thư viện đọc Excel (SheetJS).', 'error');
+        return;
+      }
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = XLSX.read(buf, { type: 'array' });
+        const { updated, matchedFields } = parsePmis01Workbook(wb, R.tba);
+        if (matchedFields > 0) {
+          R.tba = updated;
+          drawForm();
+          U.showToast(`Đã nạp tự động ${matchedFields} chỉ tiêu từ PMIS 01 (${file.name}).`, 'success');
+        } else {
+          U.showToast('Không khớp mẫu cột tự động trong file này — bạn có thể điền nhanh trực tiếp vào bảng bên dưới.', 'error');
+        }
+      } catch (err) {
+        U.showToast('Lỗi đọc file Excel PMIS 01: ' + err.message, 'error');
+      }
+      e.target.value = '';
+    });
+
+    container.querySelector('#btnAutoMbaWeb').addEventListener('click', () => {
+      R.tba = computeLiveMba(data);
+      drawForm();
+      U.showToast(`Đã tổng hợp từ tab MBA: ${R.tba.tongTBA} TBA / ${R.tba.tongMBA} MBA (${U.fmtNum(R.tba.tongKVA)} kVA).`, 'success');
+    });
+
+    container.querySelector('#btnAutoEquipWeb').addEventListener('click', () => {
+      const live = computeLiveEquipment(data);
+      R.mayCat = live.mayCat;
+      R.tuBu.ta = { ...R.tuBu.ta, ...live.tuBu.ta };
+      R.tuBu.ha = live.tuBu.ha;
+      drawForm();
+      U.showToast('Đã tính lại số liệu Máy cắt & Tụ bù trực tiếp từ dữ liệu Web!', 'success');
+    });
+
+    container.querySelector('#btnResetDefault').addEventListener('click', () => {
+      R = getDefaultReport();
+      drawForm();
+      U.showToast('Đã khôi phục số liệu mẫu báo cáo chuẩn.');
+    });
+
+    container.querySelector('#btnSaveOverview').addEventListener('click', async () => {
+      recalcTotals();
+      try {
+        const res = await window.QLKTAuth.saveReportSummary(R);
+        U.showToast(
+          res.cloud
+            ? 'Đã lưu Cloud & cập nhật trang Tổng quan cho toàn đơn vị!'
+            : 'Đã lưu & cập nhật số liệu mới lên trang Tổng quan!',
+          'success'
+        );
+      } catch (err) {
+        U.showToast(err.message || 'Lỗi lưu báo cáo.', 'error');
+      }
+    });
+
+    container.querySelector('#btnCopyText').addEventListener('click', async () => {
+      recalcTotals();
+      const txt = buildPlainTextReport(R);
+      try {
+        await navigator.clipboard.writeText(txt);
+        U.showToast('Đã sao chép văn bản báo cáo chuẩn — dán thẳng vào Zalo / Word / D-Office!', 'success');
+      } catch (_) {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        U.showToast('Đã sao chép văn bản báo cáo!', 'success');
+      }
+    });
+
+    container.querySelector('#btnExportWord').addEventListener('click', () => {
+      recalcTotals();
+      exportWordDoc(R);
+      U.showToast('Đã xuất file Word (.doc) chuẩn EVN!', 'success');
+    });
+
+    container.querySelector('#btnExportXlsx').addEventListener('click', () => {
+      recalcTotals();
+      exportExcelWorkbook(R, data);
+      U.showToast('Đã xuất file Excel (.xlsx) gồm 4 trang chi tiết!', 'success');
+    });
+
+    container.querySelector('#btnPrintPdf').addEventListener('click', () => {
+      window.print();
+    });
+
+    drawForm();
+  }
+
+  return {
+    getDefaultReport,
+    getActiveReport,
+    render,
+  };
+})();
+
+
 /* === js\auth.js === */
 /* =========================================================
    Authentication, Self-Registration, 1-Click Admin Approval
@@ -4216,6 +5196,7 @@ window.QLKTAuth = (function () {
   const SESSION_KEY = 'qlkt_auth_session_v1';
   const LOCAL_USERS_KEY = 'qlkt_local_users_v1';
   const LOCAL_CAP_KEY = 'qlkt_cap_overrides_v1';
+  const LOCAL_REPORT_KEY = 'qlkt_report_summary_v1';
 
   const ROLE_PRESETS = {
     admin: {
@@ -4654,7 +5635,7 @@ window.QLKTAuth = (function () {
   function canAccessView(view) {
     if (!currentUser) return false;
     if (view === 'admin') return hasPerm('manageUsers');
-    if (['mba', 'recloser', 'lines', 'capacitors'].includes(view)) return hasPerm('viewDevices');
+    if (['mba', 'recloser', 'lines', 'capacitors', 'export_report'].includes(view)) return hasPerm('viewDevices');
     return hasPerm('viewDashboard');
   }
 
@@ -5242,6 +6223,48 @@ window.QLKTAuth = (function () {
     return { cloud: false, entry };
   }
 
+  let reportSummaryCache = null;
+
+  function getSavedReportSummary() {
+    return reportSummaryCache;
+  }
+
+  async function loadReportSummary() {
+    try {
+      const local = JSON.parse(localStorage.getItem(LOCAL_REPORT_KEY) || 'null');
+      if (local && typeof local === 'object') reportSummaryCache = local;
+    } catch (_) {}
+    if (useCloudMode() && sessionToken) {
+      try {
+        const res = await apiCall('getReportSummary');
+        if (res && res.report) {
+          reportSummaryCache = res.report;
+          try { localStorage.setItem(LOCAL_REPORT_KEY, JSON.stringify(reportSummaryCache)); } catch (_) {}
+        }
+      } catch (_) {}
+    }
+    return reportSummaryCache;
+  }
+
+  async function saveReportSummary(reportObj) {
+    const payload = {
+      ...reportObj,
+      updatedBy: currentUser ? currentUser.username : 'user',
+      updatedAt: new Date().toISOString(),
+    };
+    reportSummaryCache = payload;
+    try { localStorage.setItem(LOCAL_REPORT_KEY, JSON.stringify(payload)); } catch (_) {}
+    if (useCloudMode() && sessionToken) {
+      const res = await apiCall('saveReportSummary', { report: payload });
+      if (res && res.report) {
+        reportSummaryCache = res.report;
+        try { localStorage.setItem(LOCAL_REPORT_KEY, JSON.stringify(reportSummaryCache)); } catch (_) {}
+      }
+      return { cloud: true, report: reportSummaryCache };
+    }
+    return { cloud: false, report: reportSummaryCache };
+  }
+
   function logout() {
     clearSession();
     window.location.reload();
@@ -5260,6 +6283,9 @@ window.QLKTAuth = (function () {
     getCapOverrides,
     loadCapOverrides,
     saveCapOverride,
+    getSavedReportSummary,
+    loadReportSummary,
+    saveReportSummary,
     logout,
   };
 })();
@@ -5281,6 +6307,7 @@ window.QLKT = (function () {
     recloser: ['Quản lý Recloser & LBS', 'Theo dõi danh pháp 2026, lịch thí nghiệm & tình trạng vận hành'],
     lines: ['Đường dây & Cáp ngầm', 'Chiều dài lưới, tổn thất điện năng (Nemo/CMIS) và lịch thí nghiệm cáp ngầm'],
     capacitors: ['Hệ thống Tụ bù Trung/Hạ áp & KH', 'Theo dõi dung lượng, tình trạng vận hành, hư hỏng và thu hồi'],
+    export_report: ['Xuất Báo cáo Tổng hợp Kỹ thuật', 'Nạp số liệu PMIS (QLKTTBI-NPC 01 & 02), tổng hợp tự động & xuất Word / Excel / PDF'],
     admin: ['Quản trị Tài khoản & Phân quyền', 'Duyệt đăng ký 1 chạm và phân quyền truy cập theo từng phân hệ'],
   };
 
@@ -5391,6 +6418,7 @@ window.QLKT = (function () {
       case 'recloser': window.QLKTModules.renderRecloser(main, appData, opts); break;
       case 'lines': window.QLKTModules.renderLines(main, appData, opts); break;
       case 'capacitors': window.QLKTModules.renderCapacitors(main, appData, opts); break;
+      case 'export_report': window.QLKTReport.render(main, appData); break;
       case 'admin': window.QLKTAuth.renderAdminView(main); break;
     }
   }
@@ -5585,6 +6613,9 @@ window.QLKT = (function () {
     applyPermissionsToUI(user);
     if (window.QLKTAuth && window.QLKTAuth.loadCapOverrides) {
       await window.QLKTAuth.loadCapOverrides();
+    }
+    if (window.QLKTAuth && window.QLKTAuth.loadReportSummary) {
+      await window.QLKTAuth.loadReportSummary();
     }
 
     if (!appInitialized) {

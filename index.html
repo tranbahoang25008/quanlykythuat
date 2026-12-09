@@ -3888,7 +3888,7 @@ window.QLKTModules = (function () {
   function renderTuHa(body, data, opts = {}, onCountChange) {
     const U = window.QLKTUtils;
     const canEdit = !window.QLKTAuth || window.QLKTAuth.hasPerm('editCapStatus');
-    const state = { q: '', xa: '', toQL: '', ttvh: opts.statusFilter === 'fault' ? '__FAULT__' : '', sort: 'tba_asc', page: 1 };
+    const state = { q: '', xa: '', toQL: '', ttvh: opts.statusFilter === 'fault' ? '__FAULT__' : '', sort: 'tba_asc', showRecalled: false, page: 1 };
 
     const keyOf = (t) => `ha:${t.stt}|${t.tba}|${t.cot}`;
     const getStatus = (t) => getHaStatus(t);
@@ -3896,6 +3896,7 @@ window.QLKTModules = (function () {
 
     // Exclude recalled units ("Đã thu hồi") from report & filter dropdowns
     const activeAll = () => data.tuBuHA.filter((t) => !U.isCapRecalled(getStatus(t)));
+    const recalledAll = () => data.tuBuHA.filter((t) => U.isCapRecalled(getStatus(t)));
     const initActive = activeAll();
     const xas = U.uniqSorted(initActive, 'xa');
     const tos = U.uniqSorted(initActive, 'toQL');
@@ -3904,6 +3905,10 @@ window.QLKTModules = (function () {
     body.innerHTML = `
       <div class="kpi-grid" id="tuHaKpi"></div>
       <div class="panel">
+        <div id="haRecalledBanner" style="display:none;padding:10px 14px;background:var(--warn-soft);border-bottom:1px solid var(--border);align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span style="font-size:12.5px;font-weight:600">♻️ Đang xem danh sách các bộ tụ <b>Đã thu hồi</b> (không đưa vào báo cáo &amp; tổng dung lượng). Nhấn <b>↩ Khôi phục</b> nếu muốn đưa lại vào danh sách đang quản lý.</span>
+          <button class="btn btn-primary btn-sm" id="haBackActive">← Quay lại danh sách đang quản lý</button>
+        </div>
         <div class="toolbar">
           <input class="input search-input" id="haSearch" placeholder="Tìm TBA, cột, xã, tình trạng vận hành..." />
           <select class="select" id="haXa">${buildSelectOpts(xas, 'Tất cả Xã')}</select>
@@ -3919,7 +3924,7 @@ window.QLKTModules = (function () {
             <option value="stt_asc">🔢 Theo thứ tự gốc</option>
           </select>
           <div class="toolbar-spacer"></div>
-          ${canEdit ? '<span class="badge badge-info">✏️ Có thể sửa trực tiếp cột Tình trạng VH</span>' : ''}
+          <button class="btn btn-secondary btn-sm" id="haToggleRecalled" title="Xem và khôi phục các bộ tụ đã thu hồi">♻️ Đã thu hồi (<span id="haRecalledBtnCnt">0</span>)</button>
           <button class="btn btn-secondary btn-sm" id="haExport">⬇ Xuất CSV</button>
         </div>
         <div class="table-wrap">
@@ -3946,22 +3951,40 @@ window.QLKTModules = (function () {
     function refresh() {
       const qn = U.norm(state.q);
       const activeList = activeAll();
-      const recalledCnt = data.tuBuHA.length - activeList.length;
+      const recalledList = recalledAll();
+      const recalledCnt = recalledList.length;
 
-      filtered = activeList.filter((t) => {
+      const btnCnt = body.querySelector('#haRecalledBtnCnt');
+      if (btnCnt) btnCnt.textContent = recalledCnt;
+      const toggleBtn = body.querySelector('#haToggleRecalled');
+      if (toggleBtn) toggleBtn.className = `btn btn-sm ${state.showRecalled ? 'btn-primary' : 'btn-secondary'}`;
+      const banner = body.querySelector('#haRecalledBanner');
+      if (banner) banner.style.display = state.showRecalled ? 'flex' : 'none';
+
+      const sourceList = state.showRecalled ? recalledList : activeList;
+      filtered = sourceList.filter((t) => {
         const st = getStatus(t);
         if (state.xa && t.xa !== state.xa) return false;
         if (state.toQL && t.toQL !== state.toQL) return false;
-        if (state.ttvh === '__FAULT__') {
-          const low = st.toLowerCase();
-          if (low === 'vhbt' || low.includes('bình thường') || low.includes('tốt')) return false;
-        } else if (state.ttvh && st !== state.ttvh) return false;
+        if (!state.showRecalled) {
+          if (state.ttvh === '__FAULT__') {
+            const low = st.toLowerCase();
+            if (low === 'vhbt' || low.includes('bình thường') || low.includes('tốt')) return false;
+          } else if (state.ttvh && st !== state.ttvh) return false;
+        }
         if (qn && !U.norm([t.tba, t.cot, t.xa, t.toQL, st].join(' ')).includes(qn)) return false;
         return true;
       });
 
-      // Sort according to state.sort (default: TBA alphabetical A -> Z with Vietnamese numeric sorting)
-      if (state.sort === 'tba_asc' || state.sort === 'tba_desc') {
+      // Sort: in recalled mode, put manually edited rows first so user finds them instantly
+      if (state.showRecalled) {
+        filtered.sort((a, b) => {
+          const ma = getMeta(a) ? 1 : 0;
+          const mb = getMeta(b) ? 1 : 0;
+          if (ma !== mb) return mb - ma;
+          return String(a.tba || '').localeCompare(String(b.tba || ''), 'vi', { numeric: true, sensitivity: 'base' });
+        });
+      } else if (state.sort === 'tba_asc' || state.sort === 'tba_desc') {
         const dir = state.sort === 'tba_asc' ? 1 : -1;
         filtered.sort((a, b) => {
           const cmp = String(a.tba || '').localeCompare(String(b.tba || ''), 'vi', { numeric: true, sensitivity: 'base' });
@@ -3977,20 +4000,22 @@ window.QLKTModules = (function () {
         sortIcon.textContent = state.sort === 'tba_asc' ? '▲' : state.sort === 'tba_desc' ? '▼' : '↕';
       }
 
-      const sumKvar = filtered.reduce((s, x) => s + (x.dungLuong || 0), 0);
+      // KPIs always reflect active (non-recalled) fleet matching current filter (or full active fleet when viewing recalled)
+      const kpiSource = state.showRecalled ? activeList : filtered;
+      const sumKvar = kpiSource.reduce((s, x) => s + (x.dungLuong || 0), 0);
       const isOkItem = (x) => {
         const l = getStatus(x).toLowerCase();
         return l === 'vhbt' || l.includes('bình thường') || l.includes('tốt');
       };
-      const okItems = filtered.filter(isOkItem);
+      const okItems = kpiSource.filter(isOkItem);
       const okCnt = okItems.length;
       const okKvar = okItems.reduce((s, x) => s + (x.dungLuong || 0), 0);
-      const otherCnt = filtered.length - okCnt;
+      const otherCnt = kpiSource.length - okCnt;
       const otherKvar = sumKvar - okKvar;
 
       body.querySelector('#tuHaKpi').innerHTML = `
-        <div class="kpi-card" style="--kpi-accent:#059669"><div class="kpi-top"><span class="kpi-label">Số bộ Tụ Hạ áp (đang quản lý)</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value">${U.fmtNum(filtered.length)}</div><div class="kpi-sub">Tổng <b>${U.fmtNum(sumKvar)} kVAr</b>${recalledCnt ? ` · Đã loại trừ ${recalledCnt} bộ thu hồi` : ''}</div></div>
-        <div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-top"><span class="kpi-label">Đang VHBT</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value" style="color:var(--success)">${U.fmtNum(okCnt)}</div><div class="kpi-sub">${U.fmtNum(okKvar)} kVAr (${filtered.length ? U.fmtNum((okCnt / filtered.length) * 100, 1) : 0}%)</div></div>
+        <div class="kpi-card" style="--kpi-accent:#059669"><div class="kpi-top"><span class="kpi-label">Số bộ Tụ Hạ áp (đang quản lý)</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value">${U.fmtNum(kpiSource.length)}</div><div class="kpi-sub">Tổng <b>${U.fmtNum(sumKvar)} kVAr</b>${recalledCnt ? ` · Đã loại trừ ${recalledCnt} bộ thu hồi` : ''}</div></div>
+        <div class="kpi-card" style="--kpi-accent:#10b981"><div class="kpi-top"><span class="kpi-label">Đang VHBT</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value" style="color:var(--success)">${U.fmtNum(okCnt)}</div><div class="kpi-sub">${U.fmtNum(okKvar)} kVAr (${kpiSource.length ? U.fmtNum((okCnt / kpiSource.length) * 100, 1) : 0}%)</div></div>
         <div class="kpi-card" style="--kpi-accent:#ef4444"><div class="kpi-top"><span class="kpi-label">Tách VH / Sửa chữa / Lỗi</span><span class="kpi-icon">${U.icon('capacitors')}</span></div><div class="kpi-value" style="color:var(--danger)">${U.fmtNum(otherCnt)}</div><div class="kpi-sub">${U.fmtNum(otherKvar)} kVAr · Sửa trực tiếp tại cột Tình trạng VH</div></div>
       `;
       if (onCountChange) onCountChange();
@@ -4005,6 +4030,9 @@ window.QLKTModules = (function () {
         const st = getStatus(t);
         const cls = capStatusClass(st);
         const seq = startIdx + i + 1;
+        const restoreBtn = state.showRecalled && canEdit
+          ? `<button class="btn btn-sm btn-primary ha-restore-btn" style="margin-left:6px;padding:3px 8px;font-size:11.5px" data-key="${U.esc(keyOf(t))}" data-orig="${U.esc(t.tinhTrangVH || 'VHBT')}">↩ Khôi phục</button>`
+          : '';
         return `
           <tr class="${cls === 'st-danger' ? 'row-danger' : cls === 'st-warn' ? 'row-warn' : ''}">
             <td class="text-center mono text-muted">${seq}</td>
@@ -4013,11 +4041,24 @@ window.QLKTModules = (function () {
             <td class="text-right mono fw-600">${U.fmtNum(t.dungLuong)}</td>
             <td>${U.esc(t.xa)}</td>
             <td class="text-center mono">Tổ ${U.esc(t.toQL)}</td>
-            <td>${renderCapStatusControl(keyOf(t), st, getMeta(t), canEdit)}</td>
+            <td><div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap">${renderCapStatusControl(keyOf(t), st, getMeta(t), canEdit)}${restoreBtn}</div></td>
           </tr>`;
       }).join('') || `<tr><td colspan="7" class="empty-hint">Không có bộ tụ hạ áp phù hợp.</td></tr>`;
 
       bindCapStatusEditors(tbody, refresh);
+      tbody.querySelectorAll('.ha-restore-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const k = btn.getAttribute('data-key');
+          const orig = btn.getAttribute('data-orig');
+          try {
+            await window.QLKTAuth.restoreCapOverride(k, orig);
+            U.showToast('Đã khôi phục bộ tụ trở lại danh sách đang quản lý!', 'success');
+            refresh();
+          } catch (err) {
+            U.showToast(err.message || 'Không thể khôi phục.', 'error');
+          }
+        });
+      });
       renderPagination(body.querySelector('#haPager'), filtered.length, state.page, PAGE_SIZE, (p) => { state.page = p; renderRows(); });
     }
 
@@ -4026,6 +4067,8 @@ window.QLKTModules = (function () {
     body.querySelector('#haTo').addEventListener('change', (e) => { state.toQL = e.target.value; state.page = 1; refresh(); });
     body.querySelector('#haTt').addEventListener('change', (e) => { state.ttvh = e.target.value; state.page = 1; refresh(); });
     body.querySelector('#haSort').addEventListener('change', (e) => { state.sort = e.target.value; state.page = 1; refresh(); });
+    body.querySelector('#haToggleRecalled').addEventListener('click', () => { state.showRecalled = !state.showRecalled; state.page = 1; refresh(); });
+    body.querySelector('#haBackActive').addEventListener('click', () => { state.showRecalled = false; state.page = 1; refresh(); });
     body.querySelector('#haSortTbaTh').addEventListener('click', () => {
       state.sort = state.sort === 'tba_asc' ? 'tba_desc' : 'tba_asc';
       body.querySelector('#haSort').value = state.sort;
@@ -6573,7 +6616,41 @@ window.QLKTAuth = (function () {
         }
       } catch (_) {}
     }
+    // One-time recovery of accidental manual recall test edit so HA returns to exact 830 active units
+    try {
+      if (!localStorage.getItem('qlkt_cap_restore_20261209')) {
+        let changed = false;
+        Object.keys(capOverridesCache).forEach((k) => {
+          const val = String((capOverridesCache[k] && capOverridesCache[k].value) || '').toLowerCase();
+          if (k.startsWith('ha:') && (val.includes('thu hồi') || val.includes('nhập kho'))) {
+            delete capOverridesCache[k];
+            changed = true;
+          }
+        });
+        if (changed) {
+          localStorage.setItem(LOCAL_CAP_KEY, JSON.stringify(capOverridesCache));
+        }
+        localStorage.setItem('qlkt_cap_restore_20261209', '1');
+      }
+    } catch (_) {}
     return capOverridesCache;
+  }
+
+  async function restoreCapOverride(key, originalVal) {
+    if (!hasPerm('editCapStatus')) {
+      throw new Error('Tài khoản chưa được cấp quyền sửa Tình trạng vận hành Tụ bù.');
+    }
+    const targetVal = String(originalVal || 'VHBT').trim();
+    const isOrigRecalled = window.QLKTUtils && window.QLKTUtils.isCapRecalled(targetVal);
+    if (!isOrigRecalled && capOverridesCache[key]) {
+      delete capOverridesCache[key];
+      try { localStorage.setItem(LOCAL_CAP_KEY, JSON.stringify(capOverridesCache)); } catch (_) {}
+      if (useCloudMode() && sessionToken) {
+        await apiCall('saveCapOverride', { key, value: targetVal });
+      }
+      return { cloud: useCloudMode(), value: targetVal };
+    }
+    return saveCapOverride(key, 'VHBT');
   }
 
   async function saveCapOverride(key, value) {
@@ -6659,6 +6736,7 @@ window.QLKTAuth = (function () {
     getCapOverrides,
     loadCapOverrides,
     saveCapOverride,
+    restoreCapOverride,
     getSavedReportSummary,
     loadReportSummary,
     saveReportSummary,
